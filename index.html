@@ -329,6 +329,21 @@
         @media (max-width: 1023px) {
             html, body { overflow-x: clip; }
         }
+        /* ===== Wersja dla graczy: czytelność ===== */
+        body.player-build { font-size: 17px; line-height: 1.65; }
+        body.player-build .text-xs { font-size: 0.9rem; line-height: 1.5; }
+        body.player-build [class*="text-[9px]"], body.player-build [class*="text-[10px]"], body.player-build [class*="text-[11px]"] { font-size: 0.8rem !important; }
+        body.player-build [class*="text-parchment/"] { color: #efebe3; }
+        body.player-build #toTopBtn { display: none !important; }
+        body.player-build .player-card-toggle { width: 100%; margin-top: 0.75rem; padding: 0.65rem 1rem; border-radius: 0.75rem; border: 1px solid rgba(197,160,89,0.45); background: rgba(197,160,89,0.12); color: #e6c98a; font-family: 'Cinzel', serif; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+        @media (max-width: 767px) {
+            body.player-build .player-card-more.is-collapsed { display: none; }
+            body.player-build #charactersGrid article { padding: 1rem; }
+            body.player-build #charactersGrid .grid { gap: 0.75rem; }
+        }
+        @media (min-width: 768px) {
+            body.player-build .player-card-toggle { display: none; }
+        }
         @media (max-width: 639px) {
             .blood-divider { margin-top: 1.5rem !important; margin-bottom: 1.5rem !important; }
             section.py-8 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
@@ -4779,6 +4794,93 @@
             if (t) t.classList.toggle('hidden');
         }
 
+        // =================================================================
+        // WERSJA DLA GRACZY: dolny pasek zakładek i składane karty postaci
+        // =================================================================
+        const openPlayerCards = new Set();
+
+        function enhancePlayerCards() {
+            const grid = document.getElementById('charactersGrid');
+            if (!grid) return;
+            const mobile = window.matchMedia('(max-width: 767px)').matches;
+            grid.querySelectorAll('article').forEach(art => {
+                if (art.dataset.enh) return;
+                art.dataset.enh = '1';
+                // Postacie spoza Koterii pokazują tylko pasek zagrożenia – zostają zawsze rozwinięte
+                if (!art.className.includes('ring-purple')) return;
+                const divs = [...art.children].filter(el => el.tagName === 'DIV' && !el.classList.contains('card-mover'));
+                const main = divs[0], footer = divs[1];
+                if (!main) return;
+                const kids = [...main.children];
+                if (kids.length < 3) return;
+                const mask = kids[kids.length - 1];
+                const middle = kids.slice(2, -1);
+                const wrap = document.createElement('div');
+                wrap.className = 'player-card-more';
+                middle.forEach(k => wrap.appendChild(k));
+                if (footer) wrap.appendChild(footer);
+                if (!wrap.children.length) return;
+                const h = art.querySelector('h3');
+                const key = h ? h.textContent.trim() : '';
+                const open = openPlayerCards.has(key);
+                if (!open) wrap.classList.add('is-collapsed');
+                main.appendChild(wrap);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'player-card-toggle';
+                const label = isOpen => isOpen ? 'Zwiń szczegóły ▲' : 'Pokaż szczegóły ▼';
+                btn.textContent = label(open);
+                btn.onclick = () => {
+                    const nowOpen = wrap.classList.toggle('is-collapsed') === false;
+                    if (nowOpen) openPlayerCards.add(key); else openPlayerCards.delete(key);
+                    btn.textContent = label(nowOpen);
+                };
+                main.appendChild(btn);
+            });
+        }
+
+        if (PLAYER_BUILD) {
+            const baseRenderCharacters = renderCharacters;
+            renderCharacters = function () {
+                baseRenderCharacters();
+                enhancePlayerCards();
+            };
+        }
+
+        function initPlayerNav() {
+            if (!PLAYER_BUILD || document.getElementById('playerTabBar')) return;
+            const items = [['hero', 'fa-house', 'Start'], ['akty', 'fa-scroll', 'Akty'], ['postacie', 'fa-users', 'Postacie'], ['mapa', 'fa-map-location-dot', 'Mapa'], ['dyscypliny', 'fa-droplet', 'Dyscypliny']];
+            const bar = document.createElement('nav');
+            bar.id = 'playerTabBar';
+            bar.className = 'lg:hidden fixed bottom-0 inset-x-0 z-50 flex bg-obsidian/95 backdrop-blur border-t border-gold-500/30 transition-transform duration-300';
+            bar.style.paddingBottom = 'env(safe-area-inset-bottom, 0px)';
+            bar.innerHTML = items.map(([id, ic, label]) => `
+                <a href="#${id}" data-sec="${id}" class="flex-1 flex flex-col items-center gap-0.5 py-2 font-header text-[11px] uppercase tracking-wide text-parchment/70">
+                    <i class="fa-solid ${ic} text-base"></i><span>${label}</span>
+                </a>`).join('');
+            document.body.appendChild(bar);
+
+            const setActive = id => bar.querySelectorAll('a').forEach(a => {
+                const on = a.dataset.sec === id;
+                a.classList.toggle('text-gold-300', on);
+                a.classList.toggle('text-parchment/70', !on);
+            });
+            if ('IntersectionObserver' in window) {
+                const io = new IntersectionObserver(entries => {
+                    entries.forEach(e => { if (e.isIntersecting) setActive(e.target.id); });
+                }, { rootMargin: '-40% 0px -55% 0px' });
+                items.forEach(([id]) => { const el = document.getElementById(id); if (el) io.observe(el); });
+            }
+            // Chowaj pasek przy przewijaniu w dół, pokaż przy przewijaniu w górę
+            let lastY = window.scrollY;
+            window.addEventListener('scroll', () => {
+                const y = window.scrollY;
+                if (Math.abs(y - lastY) < 8) return;
+                bar.classList.toggle('translate-y-full', y > lastY && y > 120);
+                lastY = y;
+            }, { passive: true });
+        }
+
         function confirmResetChronicle() {
             openConfirmModal(
                 "Przywrócić domyślną Kronikę Edynburga V5?",
@@ -4872,6 +4974,7 @@
                 if (m !== lastMob) { lastMob = m; renderMapAndDomains(); }
             });
             if (PLAYER_BUILD) {
+                initPlayerNav();
                 syncPlayerData(true);
                 setInterval(syncPlayerData, 45000);
                 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncPlayerData(); });
