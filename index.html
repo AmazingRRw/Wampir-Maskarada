@@ -366,37 +366,49 @@
                         <i class="fa-solid fa-user-plus text-crimson-400"></i>
                         <span>+ Nowa Postać V5</span>
                     </button>
-                    <button onclick="exportChronicle()" class="px-2.5 py-1 rounded-lg bg-crypt hover:bg-white/10 text-parchment border border-white/15 flex items-center gap-1 transition" title="Pobierz całą kronikę jako plik JSON">
-                        <i class="fa-solid fa-download text-gold-400"></i>
-                        <span class="hidden sm:inline">Eksport</span>
-                    </button>
-                    <button onclick="exportPlayerVersion()" class="gm-only px-3 py-1 rounded-lg bg-emerald-900/60 hover:bg-emerald-700/70 text-emerald-200 border border-emerald-500/50 font-header font-semibold uppercase tracking-wider flex items-center gap-1.5 transition" title="Jedno kliknięcie: pobierz osobny plik HTML dla graczy (oś fabularna, Koteria, ujawnione NPC i mapa)">
-                        <i class="fa-solid fa-users-viewfinder"></i>
-                        <span>Wersja dla graczy</span>
-                    </button>
-                    <button onclick="publishToPlayers()" class="gm-only px-3 py-1 rounded-lg bg-emerald-700/70 hover:bg-emerald-600/80 text-emerald-100 border border-emerald-400/60 font-header font-semibold uppercase tracking-wider flex items-center gap-1.5 transition" title="Wyślij aktualny stan (Koteria + ujawnione postacie) do repozytoriów graczy">
-                        <i class="fa-solid fa-cloud-arrow-up"></i>
-                        <span>Opublikuj graczom</span>
-                    </button>
-                    <button onclick="openPublishSettings()" class="gm-only px-2.5 py-1 rounded-lg bg-crypt hover:bg-white/10 text-parchment border border-white/15 transition" title="Ustawienia publikacji (token, repozytoria graczy)">
-                        <i class="fa-solid fa-gear text-gold-400"></i>
-                    </button>
- <button onclick="gmPush(true)" class="px-2.5 py-1 rounded-lg bg-crypt hover:bg-white/10 text-parchment border border-white/15 flex items-center gap-1 transition" title="Zapisz kronikę na GitHubie (kronika.json w Twoim repozytorium)">
-                        <i class="fa-solid fa-floppy-disk text-gold-400"></i>
-                        <span class="hidden sm:inline">Na GitHuba</span>
-                    </button>
-                    <button onclick="syncFromRemote(true)" class="px-2.5 py-1 rounded-lg bg-crypt hover:bg-white/10 text-parchment border border-white/15 flex items-center gap-1 transition" title="Pobierz najnowszą kronikę z GitHuba (kronika.json)">
-                        <i class="fa-solid fa-cloud-arrow-down text-gold-400"></i>
-                        <span class="hidden sm:inline">Z GitHuba</span>
-                    </button>
-                    <label class="px-2.5 py-1 rounded-lg bg-crypt hover:bg-white/10 text-parchment border border-white/15 flex items-center gap-1 transition cursor-pointer" title="Wczytaj kronikę z pliku JSON">
-                        <i class="fa-solid fa-upload text-gold-400"></i>
-                        <span class="hidden sm:inline">Import</span>
-                        <input type="file" accept=".json" class="hidden" onchange="importChronicle(event)">
-                    </label>
-                    <button onclick="confirmResetChronicle()" class="px-2.5 py-1 rounded-lg bg-crypt hover:bg-red-950 text-red-400 border border-red-900/50 flex items-center gap-1 transition" title="Przywróć domyślne dane kroniki">
-                        <i class="fa-solid fa-rotate-left"></i>
-                    </button>
+                    <!-- GitHub: moja kronika -->
+                    <div class="flex items-center flex-wrap gap-2 pl-2 ml-1 border-l border-white/15">
+                        <span class="text-[10px] font-header uppercase tracking-widest text-parchment/60 flex items-center gap-1"><i class="fa-brands fa-github"></i> Moja kronika</span>
+                        <button onclick="gmPush(true)" class="px-3 py-1.5 rounded-lg bg-sky-900/60 hover:bg-sky-700/70 text-sky-100 border border-sky-400/60 font-header font-semibold uppercase tracking-wide flex items-center gap-2 transition" title="Zapisz kronikę na GitHubie (kronika.json w Twoim repozytorium)">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <span>Wyślij na GitHuba</span>
+                        </button>
+                        <button onclick="syncFromRemote(true)" class="px-3 py-1.5 rounded-lg bg-violet-900/60 hover:bg-violet-700/70 text-violet-100 border border-violet-400/60 font-header font-semibold uppercase tracking-wide flex items-center gap-2 transition" title="Pobierz najnowszą kronikę z GitHuba (zastąpi to, co masz na tym urządzeniu)">
+                            <i class="fa-solid fa-cloud-arrow-down"></i>
+                            <span>Pobierz z GitHuba</span>
+                        </button>
+                        <span id="gmSyncBadge" class="hidden text-[11px] text-parchment/80 flex items-center gap-1"></span>
+                    </div>
+                    <!-- Gracze -->
+                    <div class="gm-only flex items-center flex-wrap gap-2 pl-2 ml-1 border-l border-white/15">
+                        <span class="text-[10px] font-header uppercase tracking-widest text-parchment/60 flex items-center gap-1"><i class="fa-solid fa-users"></i> Gracze</span>
+                        <button onclick="publishToPlayers()" class="px-3 py-1.5 rounded-lg bg-emerald-700/70 hover:bg-emerald-600/80 text-emerald-100 border border-emerald-400/60 font-header font-semibold uppercase tracking-wide flex items-center gap-2 transition" title="Wyślij aktualny stan (Koteria + ujawnione postacie) do repozytorium graczy">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>Opublikuj graczom</span>
+                        </button>
+                        <button onclick="exportPlayerVersion()" class="px-2.5 py-1.5 rounded-lg bg-crypt hover:bg-white/10 text-parchment border border-white/15 flex items-center gap-1.5 transition" title="Pobierz plik strony dla graczy (index.html do repozytorium graczy)">
+                            <i class="fa-solid fa-users-viewfinder text-emerald-300"></i>
+                            <span class="hidden sm:inline">Plik strony</span>
+                        </button>
+                        <button onclick="openPublishSettings()" class="px-2.5 py-1.5 rounded-lg bg-crypt hover:bg-white/10 text-parchment border border-white/15 transition" title="Ustawienia GitHuba (token, repozytoria)">
+                            <i class="fa-solid fa-gear text-gold-400"></i>
+                        </button>
+                    </div>
+                    <!-- Pliki -->
+                    <div class="flex items-center flex-wrap gap-2 pl-2 ml-1 border-l border-white/15">
+                        <button onclick="exportChronicle()" class="px-2.5 py-1.5 rounded-lg bg-crypt hover:bg-white/10 text-parchment border border-white/15 flex items-center gap-1.5 transition" title="Pobierz całą kronikę jako plik JSON (kopia zapasowa)">
+                            <i class="fa-solid fa-download text-gold-400"></i>
+                            <span class="hidden sm:inline">Eksport</span>
+                        </button>
+                        <label class="px-2.5 py-1.5 rounded-lg bg-crypt hover:bg-white/10 text-parchment border border-white/15 flex items-center gap-1.5 transition cursor-pointer" title="Wczytaj kronikę z pliku JSON">
+                            <i class="fa-solid fa-upload text-gold-400"></i>
+                            <span class="hidden sm:inline">Import</span>
+                            <input type="file" accept=".json" class="hidden" onchange="importChronicle(event)">
+                        </label>
+                        <button onclick="confirmResetChronicle()" class="px-2.5 py-1.5 rounded-lg bg-crypt hover:bg-red-950 text-red-400 border border-red-900/50 flex items-center gap-1 transition" title="Przywróć domyślne dane kroniki">
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -2083,6 +2095,7 @@
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(masterData));
                 localStorage.setItem(STORAGE_KEY + '_dirty', '1'); // są zmiany lokalne, których nie ma jeszcze na GitHubie
                 scheduleGmPush();
+                updateSyncBadge();
                 const statusEl = document.getElementById('saveStatus');
                 if (statusEl) {
                     const now = new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -4348,6 +4361,7 @@
             saveMasterData();
             localStorage.setItem(STORAGE_KEY + '_remoteStamp', stamp);
             localStorage.setItem(STORAGE_KEY + '_dirty', '0'); // po eksporcie lokalna wersja = plik do wgrania na GitHuba
+            updateSyncBadge();
             const dataStr = JSON.stringify(masterData, null, 2);
             const blob = new Blob([dataStr], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -4516,6 +4530,7 @@
                 }));
                 m.remove();
                 showToast('Zapisano ustawienia publikacji.', 'gold');
+                updateSyncBadge();
             };
         }
 
@@ -4584,6 +4599,18 @@
         const GM_SHA_KEY = STORAGE_KEY + '_gmSha';
         let gmBusy = false, gmPending = false, gmTimer = null, gmConflict = false;
 
+        function updateSyncBadge() {
+            const el = document.getElementById('gmSyncBadge');
+            if (!el) return;
+            const cfg = getPubCfg();
+            if (PLAYER_BUILD || !cfg.token || !cfg.gmRepo) { el.classList.add('hidden'); return; }
+            el.classList.remove('hidden');
+            const dirty = localStorage.getItem(STORAGE_KEY + '_dirty') === '1';
+            el.innerHTML = dirty
+                ? '<i class="fa-solid fa-circle text-amber-400" style="font-size:8px"></i> Niewysłane zmiany'
+                : '<i class="fa-solid fa-circle-check text-emerald-400"></i> Zsynchronizowano';
+        }
+
         function ghHeaders(cfg, accept) {
             return { 'Authorization': 'Bearer ' + cfg.token, 'Accept': accept || 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
         }
@@ -4644,6 +4671,7 @@
                 showToast('Nie udało się zapisać na GitHubie: ' + e.message, 'blood');
             } finally {
                 gmBusy = false;
+                updateSyncBadge();
                 if (gmPending) { gmPending = false; gmPush(false); }
             }
         }
@@ -4679,6 +4707,7 @@
                         localStorage.setItem(STORAGE_KEY + '_dirty', '0');
                         gmConflict = false;
                         showToast('Wczytano aktualną kronikę z GitHuba.', 'gold');
+                        updateSyncBadge();
                     } catch (e) {
                         showToast('Nie udało się wczytać z GitHuba: ' + e.message, 'blood');
                     }
@@ -4790,6 +4819,7 @@
 
         window.onload = function() {
             renderAll();
+            updateSyncBadge();
             if (PLAYER_BUILD) {
                 syncPlayerData(true);
                 setInterval(syncPlayerData, 45000);
