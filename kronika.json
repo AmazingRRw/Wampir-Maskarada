@@ -26,15 +26,15 @@
         "scenes": [
           {
             "title": "Akt 1.1  Złamanie Trzeciej tradycji",
-            "desc": "W Piwnicy w dokach dochodzi do bezprawnej przemiany nowych wampirów co szybko wykrywa Książe ponieważ stwórców wydaję sam Baron Anarchistów!"
+            "desc": "W piwnicy w dokach dochodzi do bezprawnej przemiany nowych wampirów co szybko wykrywa Książe ponieważ stwórców wydaję sam Baron Anarchistów!"
           },
           {
             "title": "Akt 1.2 Szał Hipnotyzerki",
-            "desc": "Podczas załatwiania spraw dla księcia, bestia przejmuje Marę która wpada w istny szał i rozszarpuję bezdomnego wypijając go do ostatniej kropli krwi. SIeroty w tym czasie wykorzystują ten moment do ucieczki."
+            "desc": "Podczas załatwiania spraw dla księcia, bestia przejmuje Marę która wpada w istny szał i rozszarpuję bezdomnego wypijając go do ostatniej kropli krwi. Sieroty w tym czasie wykorzystują ten moment do ucieczki."
           },
           {
             "title": "Akt 1.3 Wspólny cel",
-            "desc": "Mentorzy podejmują decyzję żeby udać siędo paszczy lwa, nieświadomi że przywódca anarchistów został zamordowany. Sieroty w tym czasie układają się w lokum wkładając głowę przywódcy anarchistów do lodówki i planując kolejny cel."
+            "desc": "Mentorzy podejmują decyzję, żeby udać się do paszczy lwa, nieświadomi, że przywódca anarchistów został zamordowany. Sieroty w tym czasie układają się w lokum wkładając głowę przywódcy anarchistów do lodówki i planując kolejny cel."
           }
         ],
         "clues": [
@@ -1924,7 +1924,7 @@
         "secret": "Dokonał diabolizmu na poprzednim Baronie",
         "avatar": "https://i.postimg.cc/FKM9kvX5/Nowy-Baron.jpg",
         "skillsText": "Perswazja ••, Cwaniactwo •••, Walka wręcz ••••• (Boxer), Zdolności przywódcze ••••, Występy publiczne •••, Zastraszanie •••, Przebiegłość •••, Prowadzenie pojazdów •, Broń biała •••, Wysportowanie •••",
-        "revealed": true
+        "revealed": false
       },
       {
         "id": "char-1795728651635",
@@ -2050,7 +2050,7 @@
         "secret": "Był świadkiem tego, jak Issac dokonał diabolizmu na poprzednim Baronie – i sam pomógł zatrzeć ślady w zamian za pozycję jego zastępcy.",
         "avatar": "https://i.postimg.cc/Dz924h3V/Porucznik.jpg",
         "skillsText": "Spostrzegawczość •••, Perswazja ••, Cwaniactwo •••, Walka wręcz ••••, Broń biała •••, Wysportowanie •••, Zastraszanie ••••, Sztuka przetrwania •••, Zdolności przywódcze ••, Prowadzenie pojazdów •, Krycie się ••",
-        "revealed": true
+        "revealed": false
       },
       {
         "id": "char-1795729181082",
@@ -2169,7 +2169,7 @@
         "secret": "Pluszowy dinozaur na jego ramieniu nie jest zwykłą maskotką  Callum jest święcie przekonany, że to „Dino” podejmuje wszystkie ryzykowne decyzje finansowe, a przez Sieć Malkavian maskotka faktycznie „podpowiada” mu ruchy konkurencji w Edynburgu (w tym plany Camarilli i doków w Leith)",
         "avatar": "https://i.postimg.cc/8kZG1bfG/Fixer2.jpg",
         "skillsText": "Walka wręcz •, Spostrzegawczość •••, Perswazja •••, Cwaniactwo ••••, Finanse •••• (Pranie Pieniędzy), Przebiegłość •••, Wykształcenie ••, Zastraszanie ••, Technika ••, Nauka •",
-        "revealed": true
+        "revealed": false
       },
       {
         "id": "char-1795729838779",
@@ -3868,14 +3868,85 @@
             "powers": "Wyostrzone Zmysły"
           }
         ],
-        "skillsText": "",
+        "skillsText": "Kradzież •, Cwaniactwo •, Etykieta ••, Intuicja ••, Perswazja ••• (Uwodzenie), Przebiegłość ••, Występy publiczne •• (Przemówienia), Zdolności przywódcze •••, Medycyna ••, Nauka • (Chemia), Okultyzm •, Polityka •••, Spostrzegawczość •, Śledztwo •",
         "ambition": "Zostać Księżną Edynburga",
         "desire": "Założyć własny klub",
         "merits": "Piękny wygląd 2\nZazdrosny gość 2\nkasa 2\nwpływy 2\nMieszkanie 2",
         "mask": "Heterochromia, uwodzicielskie spojrzenie, idealnie ułożona grzywka",
         "secret": "Sekret owiany mgłą.",
         "avatar": "https://i.postimg.cc/4yRVSRqz/Marcy.jpg",
-        "skills": [],
+        "skills": [
+          {
+            "name": "Kradzież",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Cwaniactwo",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Etykieta",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Intuicja",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Perswazja",
+            "level": 3,
+            "spec": "Uwodzenie"
+          },
+          {
+            "name": "Przebiegłość",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Występy publiczne",
+            "level": 2,
+            "spec": "Przemówienia"
+          },
+          {
+            "name": "Zdolności przywódcze",
+            "level": 3,
+            "spec": ""
+          },
+          {
+            "name": "Medycyna",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Nauka",
+            "level": 1,
+            "spec": "Chemia"
+          },
+          {
+            "name": "Okultyzm",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Polityka",
+            "level": 3,
+            "spec": ""
+          },
+          {
+            "name": "Spostrzegawczość",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Śledztwo",
+            "level": 1,
+            "spec": ""
+          }
+        ],
         "dead": false
       },
       {
@@ -3920,7 +3991,7 @@
         },
         "disciplines": [
           {
-            "name": "Nadrważliwość",
+            "name": "Nadwrażliwość",
             "level": 1,
             "powers": "Wyostrzone zmysły"
           },
@@ -3935,19 +4006,75 @@
             "powers": ""
           }
         ],
-        "skills": [],
+        "skills": [
+          {
+            "name": "Sztuka przetrwania",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Cwaniactwo",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Etykieta",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Intuicja",
+            "level": 3,
+            "spec": ""
+          },
+          {
+            "name": "Perswazja",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Przebiegłość",
+            "level": 3,
+            "spec": ""
+          },
+          {
+            "name": "Zdolności przywódcze",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Finanse",
+            "level": 3,
+            "spec": ""
+          },
+          {
+            "name": "Okultyzm",
+            "level": 3,
+            "spec": ""
+          },
+          {
+            "name": "Polityka",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Spostrzegawczość",
+            "level": 1,
+            "spec": ""
+          }
+        ],
         "ambition": "Stworzyć nowy klan",
         "desire": "Dostać pozwolenie na zrobienie dziecka",
         "merits": "",
         "mask": "uzależnienie od hazardu, hipnoza, obłęd, oczy zmieniają kolor",
         "secret": "słyszała głosy i widziała cienie. Podczas jednego z tajemnych rytuałów poznała wampira Wlada, który obiecał jej uciszyć szaleństwo w zamian za jej duszę.\nPo przemianie głosy nie zniknęły, a stały się wyraźniejsze, a ona uwierzyła, że to boskie istoty prowadzą ją ku „nowemu oświeceniu”.\nPrzez lata Mara zdobyła ogromną wiedzę, majątek i władzę, tworząc sektę Bractwo Zakonne sióstr Krwi , w której czczona jest jak prorokini.",
         "avatar": "https://i.postimg.cc/gJKXXVVV/588545543-820894503910868-8046700690009259741-n.jpg",
-        "skillsText": ""
+        "skillsText": "Sztuka przetrwania •, Cwaniactwo ••, Etykieta ••, Intuicja •••, Perswazja ••, Przebiegłość •••, Zdolności przywódcze ••, Finanse •••, Okultyzm •••, Polityka •, Spostrzegawczość •"
       },
       {
         "id": "char-1796218148083",
         "name": "Augustyn Bryton",
-        "role": "Strzelec/Inżynier",
+        "role": "Strzelec / Inżynier",
         "clan": "Lasombra",
         "faction": "Koteria Graczy",
         "generation": "13",
@@ -4046,7 +4173,7 @@
           {
             "name": "Nauka",
             "level": 3,
-            "spec": ""
+            "spec": "Pirotechnika"
           },
           {
             "name": "Okultyzm",
@@ -4064,7 +4191,7 @@
         "merits": "ATUTY \nKontakt Wśród Przestępców ••• \nWADY\nBoi się kotów ••",
         "mask": "Brak opisu publicznego.",
         "secret": "Sekret owiany mgłą.",
-        "skillsText": "Spostrzegawczość •••, Krycie się ••, Rzemiosło • (Rusznikarstwo), Strzelanie ••••, Wysportowanie ••, Intuicja •, Rozumienie zwierząt •••, Zastraszanie • (Napad), Nauka •••, Okultyzm •, Wykształcenie ••"
+        "skillsText": "Spostrzegawczość •••, Krycie się ••, Rzemiosło • (Rusznikarstwo), Strzelanie ••••, Wysportowanie ••, Intuicja •, Rozumienie zwierząt •••, Zastraszanie • (Napad), Nauka ••• (Pirotechnika), Okultyzm •, Wykształcenie ••"
       },
       {
         "id": "char-1795646881754",
@@ -4124,13 +4251,64 @@
             "powers": ""
           }
         ],
-        "skills": [],
+        "skills": [
+          {
+            "name": "Krycie się",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Rzemiosło",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Walka wręcz",
+            "level": 2,
+            "spec": "Baritsu"
+          },
+          {
+            "name": "Intuicja",
+            "level": 4,
+            "spec": ""
+          },
+          {
+            "name": "Perswazja",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Rozumienie zwierząt",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Medycyna",
+            "level": 3,
+            "spec": ""
+          },
+          {
+            "name": "Okultyzm",
+            "level": 3,
+            "spec": ""
+          },
+          {
+            "name": "Spostrzegawczość",
+            "level": 3,
+            "spec": ""
+          },
+          {
+            "name": "Zastraszanie",
+            "level": 1,
+            "spec": "Napaść"
+          }
+        ],
         "ambition": "Zostać Potężną Panią wody",
         "desire": "Zabić wieśniaków którzy chcieli ją utopić",
         "merits": "",
         "mask": "Białe długie włosy, Naszyjnik na szyi",
         "secret": "Sekret owiany mgłą.",
-        "skillsText": "",
+        "skillsText": "Krycie się ••, Rzemiosło •, Walka wręcz •• (Baritsu), Intuicja ••••, Perswazja ••, Rozumienie zwierząt •, Medycyna •••, Okultyzm •••, Spostrzegawczość •••, Zastraszanie • (Napaść)",
         "avatar": "https://i.postimg.cc/dVNMc3Z6/37979f05-dc73-47a5-b48b-2bbaf7bc7f6c.png"
       },
       {
@@ -4190,14 +4368,90 @@
             "powers": "Oczy Bestii"
           }
         ],
-        "skills": [],
+        "skills": [
+          {
+            "name": "Kradzież",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Krycie się",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Prowadzenie pojazdów",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Strzelanie",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Sztuka przetrwania",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Etykieta",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Intuicja",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Perswazja",
+            "level": 3,
+            "spec": ""
+          },
+          {
+            "name": "Rozumienie zwierząt",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Występy publiczne",
+            "level": 3,
+            "spec": "Gitara"
+          },
+          {
+            "name": "Zdolności przywódcze",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Finanse",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Śledztwo",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Spostrzegawczość",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Wykształcenie",
+            "level": 3,
+            "spec": ""
+          }
+        ],
         "ambition": "",
         "desire": "",
         "merits": "",
         "mask": "Długie futro i długie pazury",
         "secret": "Sekret owiany mgłą.",
         "avatar": "https://i.postimg.cc/QMPhNG9C/Olga.jpg",
-        "skillsText": ""
+        "skillsText": "Kradzież •, Krycie się ••, Prowadzenie pojazdów •, Strzelanie ••, Sztuka przetrwania •, Etykieta •, Intuicja ••, Perswazja •••, Rozumienie zwierząt ••, Występy publiczne ••• (Gitara), Zdolności przywódcze ••, Finanse •, Śledztwo •, Spostrzegawczość •, Wykształcenie •••"
       },
       {
         "id": "char-1795650788203",
@@ -4256,13 +4510,89 @@
             "powers": ""
           }
         ],
-        "skills": [],
+        "skills": [
+          {
+            "name": "Występy publiczne",
+            "level": 3,
+            "spec": "Przemówienia"
+          },
+          {
+            "name": "Kradzież",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Krycie się",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Etykieta",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Intuicja",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Perswazja",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Przebiegłość",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Zastraszanie",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Zdolności przywódcze",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Finanse",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Nauka",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Okultyzm",
+            "level": 3,
+            "spec": ""
+          },
+          {
+            "name": "Polityka",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Spostrzegawczość",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Wykształcenie",
+            "level": 3,
+            "spec": ""
+          }
+        ],
         "ambition": "",
         "desire": "",
         "merits": "",
         "mask": "Nosi przypinkę z nietoperzem",
         "secret": "Sekret owiany mgłą.",
-        "skillsText": "",
+        "skillsText": "Występy publiczne ••• (Przemówienia), Kradzież •, Krycie się •, Etykieta ••, Intuicja •, Perswazja ••, Przebiegłość •, Zastraszanie •, Zdolności przywódcze •, Finanse ••, Nauka •, Okultyzm •••, Polityka ••, Spostrzegawczość ••, Wykształcenie •••",
         "avatar": "https://i.postimg.cc/2S9pNyLh/66e61028-1223-4060-af29-e50f14de79b8.jpg"
       },
       {
@@ -4321,14 +4651,100 @@
             "powers": "Wpisz moce dyscypliny..."
           }
         ],
-        "skills": [],
+        "skills": [
+          {
+            "name": "Broń biała",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Kradzież",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Krycie się",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Strzelanie",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Sztuka przetrwania",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Walka wręcz",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Intuicja",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Perswazja",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Przebiegłość",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Zastraszanie",
+            "level": 3,
+            "spec": "napad"
+          },
+          {
+            "name": "Zdolności przywódcze",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Finanse",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Polityka",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Spostrzegawczość",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Śledztwo",
+            "level": 2,
+            "spec": ""
+          },
+          {
+            "name": "Technika",
+            "level": 1,
+            "spec": ""
+          },
+          {
+            "name": "Wykształcenie",
+            "level": 2,
+            "spec": ""
+          }
+        ],
         "ambition": "",
         "desire": "",
         "merits": "",
         "mask": "Sterczące uszy, wygląd księdza dusza łobuza",
         "secret": "Sekret owiany mgłą.",
         "avatar": "https://i.postimg.cc/Zqg4YtBv/Cyryl.jpg",
-        "skillsText": ""
+        "skillsText": "Broń biała ••, Kradzież •, Krycie się •, Strzelanie •, Sztuka przetrwania ••, Walka wręcz ••, Intuicja •, Perswazja ••, Przebiegłość ••, Zastraszanie ••• (napad), Zdolności przywódcze •, Finanse •, Polityka •, Spostrzegawczość •, Śledztwo ••, Technika •, Wykształcenie ••"
       },
       {
         "id": "char-npc-5",
@@ -6354,5 +6770,5 @@
       }
     ]
   },
-  "_exportedAt": "2026-12-02T14:12:45.263Z"
+  "_exportedAt": "2026-12-02T16:22:37.290Z"
 }
