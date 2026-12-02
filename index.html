@@ -322,6 +322,17 @@
         body.player-build [onclick*="cycleDamageBox"] { display: none !important; }
         body.player-build [onclick*="quickSetCharStat"], body.player-build #masqueradeDots { pointer-events: none; cursor: default; }
         body.player-build .st-secret { display: none !important; }
+    
+        /* ===== Telefon: poziome listy, brak zablokowanego paska ===== */
+        .hscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scroll-snap-type: x proximity; }
+        .hscroll > * { scroll-snap-align: start; }
+        @media (max-width: 1023px) {
+            html, body { overflow-x: clip; }
+        }
+        @media (max-width: 639px) {
+            .blood-divider { margin-top: 1.5rem !important; margin-bottom: 1.5rem !important; }
+            section.py-8 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+        }
     </style>
 </head>
 <body class="storyteller-active selection:bg-crimson-700 selection:text-gold-300 min-h-screen relative">
@@ -333,9 +344,9 @@
     </div>
 
     <!-- GÓRNY PASEK ZARZĄDZANIA KRONIKĄ I NAWIGACJA -->
-    <header class="sticky top-0 z-40 backdrop-blur-md bg-obsidian/95 border-b border-gold-500/25 shadow-2xl">
+    <header class="relative lg:sticky lg:top-0 z-40 backdrop-blur-md bg-obsidian/95 border-b border-gold-500/25 shadow-2xl">
         <!-- Pasek Narzędzi Edycji, Trybu Narratora i Zapisu -->
-        <div class="bg-gradient-to-r from-crimson-950 via-obsidian to-crimson-950 border-b border-crimson-900/50 px-4 py-2">
+        <div id="toolbarBar" class="hidden lg:block bg-gradient-to-r from-crimson-950 via-obsidian to-crimson-950 border-b border-crimson-900/50 px-4 py-2">
             <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div class="flex items-center flex-wrap gap-2 sm:gap-3">
                     <!-- Przełącznik Trybu Edycji Tekstu i Danych -->
@@ -438,9 +449,14 @@
             </div>
 
             <!-- Menu Mobilne Przycisk -->
-            <button onclick="document.getElementById('mobileMenu').classList.toggle('hidden')" class="xl:hidden text-gold-400 hover:text-white p-2">
-                <i class="fa-solid fa-bars text-xl"></i>
-            </button>
+            <div class="xl:hidden flex items-center gap-1">
+                <button id="toolbarToggleBtn" onclick="toggleToolbar()" class="lg:hidden text-gold-400 hover:text-white p-2 flex items-center gap-1.5 text-xs font-header uppercase tracking-wider" title="Narzędzia: edycja, GitHub, eksport">
+                    <i class="fa-solid fa-screwdriver-wrench text-lg"></i><span>Narzędzia</span>
+                </button>
+                <button onclick="document.getElementById('mobileMenu').classList.toggle('hidden')" class="text-gold-400 hover:text-white p-2" title="Menu">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+            </div>
         </nav>
 
         <!-- Menu Mobilne -->
@@ -455,6 +471,8 @@
     </header>
 
     <!-- GŁÓWNA ZAWARTOŚĆ STRONY -->
+    <button id="toTopBtn" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="lg:hidden hidden fixed bottom-4 right-4 z-50 w-11 h-11 rounded-full bg-crimson-800/90 border border-gold-400/50 text-gold-200 shadow-lg items-center justify-center" aria-label="Do góry"><i class="fa-solid fa-chevron-up"></i></button>
+
     <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-24">
 
         <!-- =============================================================== -->
@@ -638,21 +656,24 @@
                         Kliknij znacznik na mapie, aby wyświetlić i edytować szczegóły domeny w panelu obok. Możesz także dodać nową domenę lub kliknąć <strong class="text-gold-300">„Przesuń na mapie”</strong>, a następnie kliknąć dowolny punkt na mapie Edynburga, aby zmienić położenie znacznika!
                     </p>
                 </div>
-                <div class="flex flex-wrap gap-2">
-                    <button id="btnMapPlacementMode" onclick="toggleMapPinPlacement()" class="edit-only-btn px-3.5 py-2 rounded-xl bg-crypt hover:bg-gold-500/20 text-gold-300 font-header text-xs uppercase tracking-wider flex items-center gap-2 border border-gold-500/40 transition">
-                        <i class="fa-solid fa-crosshairs"></i> <span id="mapPlacementText">Przesuń Aktywny Punkt na Mapie</span>
+                <div class="flex flex-nowrap md:flex-wrap gap-2 hscroll md:overflow-visible pb-1">
+                    <button id="btnMapPlacementMode" onclick="toggleMapPinPlacement()" class="shrink-0 whitespace-nowrap edit-only-btn px-3.5 py-2 rounded-xl bg-crypt hover:bg-gold-500/20 text-gold-300 font-header text-xs uppercase tracking-wider flex items-center gap-2 border border-gold-500/40 transition">
+                        <i class="shrink-0 whitespace-nowrap fa-solid fa-crosshairs"></i> <span id="mapPlacementText">Przesuń Aktywny Punkt na Mapie</span>
                     </button>
-                    <button onclick="startDrawing('territory')" class="px-3.5 py-2 rounded-xl bg-crypt hover:bg-gold-500/20 text-gold-300 font-header text-xs uppercase tracking-wider flex items-center gap-2 border border-gold-500/40 transition">
-                        <i class="fa-solid fa-draw-polygon"></i> Narysuj Terytorium
+                    <button onclick="startDrawing('territory')" class="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-crypt hover:bg-gold-500/20 text-gold-300 font-header text-xs uppercase tracking-wider flex items-center gap-2 border border-gold-500/40 transition">
+                        <i class="shrink-0 whitespace-nowrap fa-solid fa-draw-polygon"></i> Narysuj Terytorium
                     </button>
-                    <button onclick="startDrawing('forest')" class="px-3.5 py-2 rounded-xl bg-crypt hover:bg-emerald-500/20 text-emerald-300 font-header text-xs uppercase tracking-wider flex items-center gap-2 border border-emerald-500/40 transition">
-                        <i class="fa-solid fa-tree"></i> Narysuj Las
+                    <button onclick="startDrawing('forest')" class="shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl bg-crypt hover:bg-emerald-500/20 text-emerald-300 font-header text-xs uppercase tracking-wider flex items-center gap-2 border border-emerald-500/40 transition">
+                        <i class="shrink-0 whitespace-nowrap fa-solid fa-tree"></i> Narysuj Las
                     </button>
-                    <button onclick="addNewDomain()" class="edit-only-btn px-4 py-2 rounded-xl bg-crimson-800 hover:bg-crimson-600 text-white font-header text-xs uppercase tracking-wider flex items-center gap-2 border border-crimson-500/50 shadow-lg transition">
-                        <i class="fa-solid fa-location-dot"></i> + Dodaj Domenę
+                    <button onclick="addNewDomain()" class="shrink-0 whitespace-nowrap edit-only-btn px-4 py-2 rounded-xl bg-crimson-800 hover:bg-crimson-600 text-white font-header text-xs uppercase tracking-wider flex items-center gap-2 border border-crimson-500/50 shadow-lg transition">
+                        <i class="shrink-0 whitespace-nowrap fa-solid fa-location-dot"></i> + Dodaj Domenę
                     </button>
                 </div>
             </div>
+
+            <!-- Telefon: przewijana lista domen (jak Dyscypliny) -->
+            <nav id="domainNav" class="lg:hidden hscroll gothic-card rounded-2xl p-2 flex gap-1 mb-4"></nav>
 
             <!-- Mapa SVG (7 kolumn) + Inspektor Aktywnej Domeny (5 kolumn) -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-8">
@@ -730,23 +751,23 @@
 
                     <!-- Legenda Mapy -->
                     <div class="flex flex-wrap items-center justify-between gap-3 mt-3 text-xs text-parchment/60 px-1">
-                        <div class="flex flex-wrap items-center gap-4">
-                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#d4af37] inline-block"></span> Camarilla / Elizjum</span>
-                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#ef4444] inline-block"></span> Anarchowie / Podziemia</span>
-                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#d946ef] inline-block"></span> Sabat / Watahy</span>
-                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#5eead4] inline-block"></span> Niezależni / Hecata</span>
-                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#a3e635] inline-block"></span> Lupini</span>
-                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#34d399] inline-block"></span> Plemię Wrzosowisk</span>
-                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#60a5fa] inline-block"></span> Wygnańcy z Glasgow</span>
-                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#fb923c] inline-block"></span> Zakon Alamutu</span>
-                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#d6b88a] inline-block"></span> Przynależni Camarilli</span>
-                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#a855f7] inline-block"></span> Domena Koterii</span>
+                        <div class="flex flex-nowrap sm:flex-wrap items-center gap-4 hscroll sm:overflow-visible pb-1 max-w-full">
+                            <span class="flex items-center gap-1.5 shrink-0 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-[#d4af37] inline-block"></span> Camarilla / Elizjum</span>
+                            <span class="flex items-center gap-1.5 shrink-0 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-[#ef4444] inline-block"></span> Anarchowie / Podziemia</span>
+                            <span class="flex items-center gap-1.5 shrink-0 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-[#d946ef] inline-block"></span> Sabat / Watahy</span>
+                            <span class="flex items-center gap-1.5 shrink-0 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-[#5eead4] inline-block"></span> Niezależni / Hecata</span>
+                            <span class="flex items-center gap-1.5 shrink-0 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-[#a3e635] inline-block"></span> Lupini</span>
+                            <span class="flex items-center gap-1.5 shrink-0 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-[#34d399] inline-block"></span> Plemię Wrzosowisk</span>
+                            <span class="flex items-center gap-1.5 shrink-0 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-[#60a5fa] inline-block"></span> Wygnańcy z Glasgow</span>
+                            <span class="flex items-center gap-1.5 shrink-0 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-[#fb923c] inline-block"></span> Zakon Alamutu</span>
+                            <span class="flex items-center gap-1.5 shrink-0 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-[#d6b88a] inline-block"></span> Przynależni Camarilli</span>
+                            <span class="flex items-center gap-1.5 shrink-0 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-[#a855f7] inline-block"></span> Domena Koterii</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Prawa kolumna: Edytowalny Inspektor Wybranej Domeny -->
-                <div id="domainInspectorPanel" class="lg:col-span-5 gothic-card ornament-corners rounded-2xl p-6 border border-gold-500/35">
+                <div id="domainInspectorPanel" class="lg:col-span-5 gothic-card ornament-corners rounded-2xl p-4 sm:p-6 border border-gold-500/35">
                     <!-- Wypełniane dynamicznie przez JS -->
                 </div>
             </div>
@@ -754,11 +775,11 @@
             <!-- Terytoria i tereny -->
             <div class="mb-8">
                 <h3 class="font-header text-lg font-bold text-white mb-3 flex items-center gap-2"><i class="fa-solid fa-draw-polygon text-gold-400"></i> Terytoria i Tereny</h3>
-                <div id="territoriesContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                <div id="territoriesContainer" class="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 hscroll sm:overflow-visible gap-3 pb-1"></div>
             </div>
 
             <!-- Siatka Wszystkich Domen poniżej mapy -->
-            <div id="domainsGridContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div id="domainsGridContainer" class="hidden lg:grid lg:grid-cols-4 gap-4">
                 <!-- Wypełniane przez JS -->
             </div>
         </section>
@@ -3075,7 +3096,7 @@
             const { data, pcs, npcs } = buildPlayerData();
 
             const doc = new DOMParser().parseFromString(PAGE_SNAPSHOT, 'text/html');
-            doc.querySelectorAll('#lore, #narzedzia, a[href="#lore"], a[href="#narzedzia"], header > div:first-child').forEach(el => el.remove());
+            doc.querySelectorAll('#lore, #narzedzia, a[href="#lore"], a[href="#narzedzia"], header > div:first-child, #toolbarToggleBtn').forEach(el => el.remove());
             doc.body.className = doc.body.className.replace('storyteller-active', 'player-build');
             doc.title = 'Edynburg pod Osłoną Nocy | Kronika dla Graczy';
 
@@ -3600,16 +3621,19 @@
 
             // 1. Renderowanie Pinów na Mapie SVG
             const pinsLayer = document.getElementById('mapPinsLayer');
+            const mob = window.matchMedia('(max-width: 639px)').matches; // na telefonie większe znaczniki i podpis tylko aktywnej domeny
+            const k = mob ? 1.6 : 1;
             pinsLayer.innerHTML = masterData.domains.list.map((d, idx) => {
                 const isActive = idx === activeDomainIndex;
                 const color = d.pinColor || '#d4af37';
+                const label = (!mob || isActive) ? `
+                        <text x="${d.x}" y="${d.y - (mob ? 28 : 16)}" text-anchor="middle" fill="${isActive ? '#fde68a' : '#ffffff'}" font-family="Cinzel" font-size="${mob ? 20 : 11}" font-weight="bold" style="text-shadow: 0 2px 4px #000;">
+                            ${d.name.split('(')[0].trim()}
+                        </text>` : '';
                 return `
                     <g class="map-pin ${isActive ? 'active' : ''}" onclick="event.stopPropagation(); selectDomain(${idx})">
-                        <circle class="pin-outer" cx="${d.x}" cy="${d.y}" r="${isActive ? 19 : 14}" fill="${color}33" stroke="${isActive ? '#ffffff' : color}" stroke-width="${isActive ? 2.5 : 1.5}"/>
-                        <circle class="pin-core" cx="${d.x}" cy="${d.y}" r="6.5" fill="${color}" stroke="#070609" stroke-width="1.5"/>
-                        <text x="${d.x}" y="${d.y - 16}" text-anchor="middle" fill="${isActive ? '#fde68a' : '#ffffff'}" font-family="Cinzel" font-size="11" font-weight="bold" style="text-shadow: 0 2px 4px #000;">
-                            ${d.name.split('(')[0].trim()}
-                        </text>
+                        <circle class="pin-outer" cx="${d.x}" cy="${d.y}" r="${(isActive ? 19 : 14) * k}" fill="${color}33" stroke="${isActive ? '#ffffff' : color}" stroke-width="${isActive ? 2.5 : 1.5}"/>
+                        <circle class="pin-core" cx="${d.x}" cy="${d.y}" r="${6.5 * k}" fill="${color}" stroke="#070609" stroke-width="1.5"/>${label}
                     </g>
                 `;
             }).join('');
@@ -3625,7 +3649,7 @@
                     <div class="flex items-start justify-between gap-2 pb-4 border-b border-crimson-900/50">
                         <div>
                             <span onblur="updateDomainField(${activeDomainIndex}, 'subtitle', this.innerText)" class="dyn-editable text-xs font-header uppercase tracking-widest text-crimson-400 block">${dom.subtitle}</span>
-                            <h3 onblur="updateDomainField(${activeDomainIndex}, 'name', this.innerText); renderMapAndDomains();" class="dyn-editable font-header text-2xl font-bold text-white mt-0.5">${dom.name}</h3>
+                            <h3 onblur="updateDomainField(${activeDomainIndex}, 'name', this.innerText); renderMapAndDomains();" class="dyn-editable font-header text-xl sm:text-2xl font-bold text-white mt-0.5">${dom.name}</h3>
                         </div>
                         <div class="flex items-center gap-1.5">
                             <!-- Wybór koloru znacznika -->
@@ -3638,20 +3662,20 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 my-4 text-xs">
-                        <div class="bg-obsidian/90 p-3 rounded-xl border border-white/10">
+                    <div class="grid grid-cols-2 gap-2 my-3 sm:my-4 text-xs">
+                        <div class="bg-obsidian/90 p-2.5 sm:p-3 rounded-xl border border-white/10">
                             <span class="text-parchment/50 uppercase font-header block text-[10px]">Kontrolujący Klan / Sekta</span>
                             <strong onblur="updateDomainField(${activeDomainIndex}, 'clan', this.innerText); renderMapAndDomains();" class="dyn-editable text-gold-300 text-sm block mt-0.5">${dom.clan}</strong>
                         </div>
-                        <div class="bg-obsidian/90 p-3 rounded-xl border border-white/10">
+                        <div class="bg-obsidian/90 p-2.5 sm:p-3 rounded-xl border border-white/10">
                             <span class="text-parchment/50 uppercase font-header block text-[10px]">Status Elizjum / Prawa</span>
                             <strong onblur="updateDomainField(${activeDomainIndex}, 'elysiumStatus', this.innerText)" class="dyn-editable text-white block mt-0.5">${dom.elysiumStatus}</strong>
                         </div>
-                        <div class="bg-obsidian/90 p-3 rounded-xl border border-white/10">
+                        <div class="bg-obsidian/90 p-2.5 sm:p-3 rounded-xl border border-white/10">
                             <span class="text-parchment/50 uppercase font-header block text-[10px]">Rezonans Krwi V5</span>
                             <strong onblur="updateDomainField(${activeDomainIndex}, 'resonance', this.innerText)" class="dyn-editable text-crimson-300 block mt-0.5">${dom.resonance}</strong>
                         </div>
-                        <div class="bg-obsidian/90 p-3 rounded-xl border border-white/10">
+                        <div class="bg-obsidian/90 p-2.5 sm:p-3 rounded-xl border border-white/10">
                             <span class="text-parchment/50 uppercase font-header block text-[10px]">Trudność Polowania</span>
                             <strong onblur="updateDomainField(${activeDomainIndex}, 'huntingDiff', this.innerText)" class="dyn-editable text-amber-300 block mt-0.5">${dom.huntingDiff}</strong>
                         </div>
@@ -3692,6 +3716,17 @@
                     </div>
                 `;
             }).join('');
+
+            // 4. Telefon: przewijana lista domen
+            const dn = document.getElementById('domainNav');
+            if (dn) {
+                dn.innerHTML = masterData.domains.list.map((d, idx) => {
+                    const on = idx === activeDomainIndex;
+                    return `<button data-active="${on ? 1 : 0}" onclick="selectDomain(${idx})" class="shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl font-header text-sm transition border ${on ? 'bg-crimson-800/70 border-crimson-500/60 text-white' : 'border-transparent text-parchment/80 hover:bg-white/5 hover:text-gold-300'}"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${d.pinColor || '#d4af37'}"></span><span class="whitespace-nowrap">${esc(d.name.split('(')[0].trim())}</span></button>`;
+                }).join('');
+                const act = dn.querySelector('[data-active="1"]');
+                if (act) dn.scrollLeft = act.offsetLeft - (dn.clientWidth - act.offsetWidth) / 2;
+            }
 
             applyEditModeAttributes();
         }
@@ -3821,14 +3856,14 @@
             const readOnly = isPlayerView();
             const facLabel = key => { const f = getAllFactions().find(x => x.key === key); return f ? f.label : 'Bez frakcji'; };
             box.innerHTML = list.length ? list.map((t, i) => readOnly ? `
-                <div class="gothic-card rounded-xl p-3 space-y-1.5">
+                <div class="gothic-card rounded-xl p-3 space-y-1.5 shrink-0 w-60 sm:w-auto">
                     <div class="flex items-center gap-2">
                         <i class="fa-solid ${t.kind === 'forest' ? 'fa-tree text-emerald-400' : 'fa-draw-polygon'} text-sm" style="${t.kind === 'forest' ? '' : 'color:' + territoryColor(t)}"></i>
                         <span class="font-semibold text-xs text-white">${esc(t.name)}</span>
                     </div>
                     <div class="text-[11px] text-parchment/60 font-header uppercase tracking-wider">${esc(facLabel(t.faction))}</div>
                 </div>` : `
-                <div class="gothic-card rounded-xl p-3 space-y-2">
+                <div class="gothic-card rounded-xl p-3 space-y-2 shrink-0 w-64 sm:w-auto">
                     <div class="flex items-center gap-2">
                         <i class="fa-solid ${t.kind === 'forest' ? 'fa-tree text-emerald-400' : 'fa-draw-polygon'} text-sm" style="${t.kind === 'forest' ? '' : 'color:' + territoryColor(t)}"></i>
                         <input type="text" value="${esc(t.name)}" onchange="updateTerritory(${i}, 'name', this.value)" class="flex-1 min-w-0 bg-obsidian border border-white/15 rounded px-2.5 py-1 text-xs text-white font-semibold">
@@ -4739,6 +4774,11 @@
             return syncFromPages(manual);
         }
 
+        function toggleToolbar() {
+            const t = document.getElementById('toolbarBar');
+            if (t) t.classList.toggle('hidden');
+        }
+
         function confirmResetChronicle() {
             openConfirmModal(
                 "Przywrócić domyślną Kronikę Edynburga V5?",
@@ -4820,6 +4860,17 @@
         window.onload = function() {
             renderAll();
             updateSyncBadge();
+            const toTop = document.getElementById('toTopBtn');
+            if (toTop) window.addEventListener('scroll', () => {
+                const show = window.scrollY > 500;
+                toTop.classList.toggle('hidden', !show);
+                toTop.classList.toggle('flex', show);
+            }, { passive: true });
+            let lastMob = window.matchMedia('(max-width: 639px)').matches;
+            window.addEventListener('resize', () => {
+                const m = window.matchMedia('(max-width: 639px)').matches;
+                if (m !== lastMob) { lastMob = m; renderMapAndDomains(); }
+            });
             if (PLAYER_BUILD) {
                 syncPlayerData(true);
                 setInterval(syncPlayerData, 45000);
