@@ -72,6 +72,17 @@
                 linear-gradient(180deg, #090405 0%, #120608 50%, #070506 100%);
         }
 
+        .disc-desc:empty::before { content: 'Brak opisu.'; opacity: .5; font-style: italic; }
+        .disc-desc[contenteditable="true"]:empty::before { content: 'Kliknij i wpisz opis tej mocy…'; }
+        .disc-view.is-empty::before { content: 'Brak opisu.'; opacity: .5; font-style: italic; }
+        body.editing .disc-view.is-empty { display: none; }
+        .disc-view { font-family: 'Cormorant Garamond', serif; font-size: 1.15rem; line-height: 1.75rem; max-width: 90ch; }
+        .disc-view p + p, .disc-view p + ul, .disc-view ul + p { margin-top: .85rem; }
+        .disc-view li::marker { color: #b91c1c; }
+        .disc-power > summary { list-style: none; }
+        .disc-power > summary::-webkit-details-marker { display: none; }
+        .disc-power[open] > summary .disc-chev { transform: rotate(90deg); }
+
         /* Animowana mgła */
         .fog-container {
             position: fixed;
@@ -204,6 +215,11 @@
         .v5-dot:hover {
             transform: scale(1.2);
         }
+        .v5-dot.skill.filled {
+            background-color: #d4af37;
+            border-color: #f0d78c;
+            box-shadow: 0 0 6px rgba(212, 175, 55, 0.7);
+        }
 
         /* Kwadraty Zdrowia / Siły Woli / Człowieczeństwa */
         .v5-box {
@@ -259,6 +275,40 @@
             animation: lbIn .28s cubic-bezier(.16,1,.3,1);
         }
         @keyframes lbIn { from { opacity: 0; transform: scale(.92) translateY(10px); } to { opacity: 1; transform: none; } }
+
+        /* ===== Atrybuty V5 na karcie postaci: 3 kolumny po 3 atrybuty ===== */
+        .attr-col { background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); border-top: 2px solid var(--ac); border-radius: .6rem; padding: .45rem .5rem .6rem; min-width: 0; }
+        .attr-col-head { display: flex; align-items: center; justify-content: space-between; gap: .25rem; color: var(--ac); font-size: 9px; text-transform: uppercase; letter-spacing: .08em; padding-bottom: .35rem; margin-bottom: .4rem; border-bottom: 1px solid rgba(255,255,255,.07); }
+        .attr-col-head b { font-size: 11px; color: #fff; background: rgba(0,0,0,.5); border-radius: 999px; padding: 0 .4rem; letter-spacing: 0; }
+        .attr-row + .attr-row { margin-top: .45rem; }
+        .attr-line { display: flex; justify-content: space-between; align-items: baseline; gap: .25rem; font-size: 10px; line-height: 1.1; color: rgba(232,224,208,.88); margin-bottom: .2rem; }
+        .attr-line b { color: #fff; font-size: 11px; }
+        .attr-bars { display: flex; gap: 2px; }
+        .attr-bars i { flex: 1; height: 5px; border-radius: 2px; background: rgba(255,255,255,.12); }
+        .attr-bars i.on { background: var(--ac); box-shadow: 0 0 5px var(--ac); }
+        /* Wskaźnik zagrożenia (widok gracza) */
+        .threat-bars { display: flex; gap: 3px; }
+        .threat-bars i { flex: 1; height: 8px; border-radius: 3px; background: rgba(255,255,255,.1); }
+        .threat-bars i.on { background: var(--tc); box-shadow: 0 0 8px var(--tc); }
+
+        /* Przeciąganie i zmiana kolejności kart postaci */
+        .card-mover { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 2px; padding: 1px 5px; border-radius: 999px; background: #0e0c14; border: 1px solid rgba(197,160,89,.5); box-shadow: 0 3px 10px rgba(0,0,0,.7); opacity: .6; transition: opacity .2s ease; }
+        .card-mover.hidden { display: none !important; }
+        .gothic-card:hover .card-mover, .card-mover:focus-within { opacity: 1; }
+        .card-mover button { color: #d4af37; font-size: 10px; line-height: 1; padding: 4px 6px; border-radius: 6px; }
+        .card-mover button:hover { color: #fff; background: rgba(197,160,89,.25); }
+        .card-grip { cursor: grab; color: #d4af37; font-size: 12px; padding: 3px 8px; border-radius: 6px; touch-action: none; user-select: none; }
+        .card-grip:hover { color: #fff; background: rgba(197,160,89,.25); }
+        .card-grip:active { cursor: grabbing; }
+        .char-dragging { opacity: .3 !important; }
+        .drop-l { box-shadow: -8px 0 0 0 #fbbf24, 0 0 22px rgba(251,191,36,.35) !important; }
+        .drop-r { box-shadow: 8px 0 0 0 #fbbf24, 0 0 22px rgba(251,191,36,.35) !important; }
+        .drop-t { box-shadow: 0 -8px 0 0 #fbbf24, 0 0 22px rgba(251,191,36,.35) !important; }
+        .drop-b { box-shadow: 0 8px 0 0 #fbbf24, 0 0 22px rgba(251,191,36,.35) !important; }
+
+        /* Postać, która nie żyje: wyszarzona karta */
+        .char-dead { filter: grayscale(1); opacity: .55 !important; transition: opacity .25s ease, filter .25s ease; }
+        .char-dead:hover { opacity: .9 !important; }
 
         /* ===== Wersja dla graczy ===== */
         .gm-only { }
@@ -352,11 +402,12 @@
 
             <!-- Linki Desktop -->
             <div class="hidden xl:flex items-center gap-5 font-header text-xs tracking-widest uppercase">
-                <a href="#akty" class="text-parchment hover:text-gold-300 transition py-1">I. Akty i Fabuła</a>
-                <a href="#postacie" class="text-parchment hover:text-gold-300 transition py-1 flex items-center gap-1"><i class="fa-solid fa-users text-crimson-500"></i> II. Postacie (Karty V5)</a>
-                <a href="#mapa" class="text-parchment hover:text-gold-300 transition py-1"><i class="fa-solid fa-map-location-dot text-gold-400"></i> III. Mapa i Domeny</a>
-                <a href="#lore" class="text-parchment hover:text-gold-300 transition py-1">IV. Historia i Frakcje</a>
-                <a href="#narzedzia" class="text-parchment hover:text-gold-300 transition py-1">V. Kości V5 &amp; Dziennik</a>
+                <a href="#akty" class="text-parchment hover:text-gold-300 transition py-1 flex items-center gap-1.5"><i class="fa-solid fa-scroll text-gold-400"></i> I. Akty i Fabuła</a>
+                <a href="#postacie" class="text-parchment hover:text-gold-300 transition py-1 flex items-center gap-1.5"><i class="fa-solid fa-users text-crimson-500"></i> II. Postacie</a>
+                <a href="#mapa" class="text-parchment hover:text-gold-300 transition py-1 flex items-center gap-1.5"><i class="fa-solid fa-map-location-dot text-gold-400"></i> III. Mapa i Domeny</a>
+                <a href="#dyscypliny" class="text-parchment hover:text-gold-300 transition py-1 flex items-center gap-1.5"><i class="fa-solid fa-droplet text-crimson-500"></i> IV. Dyscypliny</a>
+                <a href="#lore" class="text-parchment hover:text-gold-300 transition py-1 flex items-center gap-1.5"><i class="fa-solid fa-chess-rook text-gold-400"></i> V. Historia i Frakcje</a>
+                <a href="#narzedzia" class="text-parchment hover:text-gold-300 transition py-1 flex items-center gap-1.5"><i class="fa-solid fa-dice-d20 text-crimson-500"></i> VI. Kości V5 &amp; Dziennik</a>
             </div>
 
             <!-- Menu Mobilne Przycisk -->
@@ -367,11 +418,12 @@
 
         <!-- Menu Mobilne -->
         <div id="mobileMenu" class="hidden xl:hidden bg-night border-t border-crimson-900/50 px-4 py-3 space-y-2 font-header text-xs tracking-widest uppercase">
-            <a href="#akty" onclick="document.getElementById('mobileMenu').classList.add('hidden')" class="block py-2 text-parchment hover:text-gold-300 border-b border-white/5">I. Edytowalne Akty Fabularne</a>
-            <a href="#postacie" onclick="document.getElementById('mobileMenu').classList.add('hidden')" class="block py-2 text-parchment hover:text-gold-300 border-b border-white/5">II. Postacie BG i NPC (Profile V5)</a>
-            <a href="#mapa" onclick="document.getElementById('mobileMenu').classList.add('hidden')" class="block py-2 text-parchment hover:text-gold-300 border-b border-white/5">III. Interaktywna Mapa Domen</a>
-            <a href="#lore" onclick="document.getElementById('mobileMenu').classList.add('hidden')" class="block py-2 text-parchment hover:text-gold-300 border-b border-white/5">IV. Historia Miasta i Frakcje</a>
-            <a href="#narzedzia" onclick="document.getElementById('mobileMenu').classList.add('hidden')" class="block py-2 text-parchment hover:text-gold-300">V. Symulator Kości V5, Generator i Dziennik</a>
+            <a href="#akty" onclick="document.getElementById('mobileMenu').classList.add('hidden')" class="py-2 text-parchment hover:text-gold-300 border-b border-white/5 flex items-center gap-2.5"><i class="fa-solid fa-scroll text-gold-400 w-4 text-center"></i> I. Edytowalne Akty Fabularne</a>
+            <a href="#postacie" onclick="document.getElementById('mobileMenu').classList.add('hidden')" class="py-2 text-parchment hover:text-gold-300 border-b border-white/5 flex items-center gap-2.5"><i class="fa-solid fa-users text-crimson-500 w-4 text-center"></i> II. Postacie BG i NPC (Profile V5)</a>
+            <a href="#mapa" onclick="document.getElementById('mobileMenu').classList.add('hidden')" class="py-2 text-parchment hover:text-gold-300 border-b border-white/5 flex items-center gap-2.5"><i class="fa-solid fa-map-location-dot text-gold-400 w-4 text-center"></i> III. Interaktywna Mapa Domen</a>
+            <a href="#dyscypliny" onclick="document.getElementById('mobileMenu').classList.add('hidden')" class="py-2 text-parchment hover:text-gold-300 border-b border-white/5 flex items-center gap-2.5"><i class="fa-solid fa-droplet text-crimson-500 w-4 text-center"></i> IV. Dyscypliny Krwi</a>
+            <a href="#lore" onclick="document.getElementById('mobileMenu').classList.add('hidden')" class="py-2 text-parchment hover:text-gold-300 border-b border-white/5 flex items-center gap-2.5"><i class="fa-solid fa-chess-rook text-gold-400 w-4 text-center"></i> V. Historia Miasta i Frakcje</a>
+            <a href="#narzedzia" onclick="document.getElementById('mobileMenu').classList.add('hidden')" class="py-2 text-parchment hover:text-gold-300 flex items-center gap-2.5"><i class="fa-solid fa-dice-d20 text-crimson-500 w-4 text-center"></i> VI. Symulator Kości V5, Generator i Dziennik</a>
         </div>
     </header>
 
@@ -414,7 +466,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto text-left">
                 <div class="gothic-card ornament-corners p-4 rounded-xl">
                     <div class="text-xs font-header text-gold-400 uppercase tracking-wider flex items-center justify-between">
-                        <span>Aktualna Noc i Akt</span>
+                        <span>Aktualna Noc </span>
                         <i class="fa-regular fa-moon text-crimson-500"></i>
                     </div>
                     <div data-editable="hero.currentDate" class="font-serif text-xl font-bold text-white mt-1">Listopad 2026 • Czas Mgły</div>
@@ -462,7 +514,7 @@
             <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
                 <div>
                     <span class="text-xs font-header tracking-[0.25em] text-crimson-500 uppercase">Rozdział I • Architektura Nocy</span>
-                    <h2 class="font-header text-3xl sm:text-4xl font-bold text-white mt-1">Główna Oś Fabularna: Edytowalne Akty</h2>
+                    <h2 class="font-header text-3xl sm:text-4xl font-bold text-white mt-1">Główna Oś Fabularna</h2>
                     <p data-editable="acts.intro" class="text-parchment/75 text-sm sm:text-base mt-2 max-w-3xl">
                         Zarządzaj strukturą swojej kampanii. Każdy Akt, jego opis, sceny, tropy dla graczy oraz zwroty akcji dla Narratora możesz bezpośrednio edytować, a także dodawać nowe Akty i Sceny w miarę postępów koterii.
                     </p>
@@ -499,7 +551,7 @@
             <div class="flex flex-col lg:flex-row lg:items-end justify-between mb-8 gap-4">
                 <div>
                     <span class="text-xs font-header tracking-[0.25em] text-crimson-500 uppercase">Rozdział II • Krew, Atrybuty i Dyscypliny V5</span>
-                    <h2 class="font-header text-3xl sm:text-4xl font-bold text-white mt-1">Postacie Kroniki (Karty V5: BG i NPC)</h2>
+                    <h2 class="font-header text-3xl sm:text-4xl font-bold text-white mt-1">Postacie Kroniki</h2>
                     <p data-editable="characters.intro" class="text-parchment/75 text-sm sm:text-base mt-2 max-w-3xl">
                         Przeglądaj członków Koterii Graczy oraz władców Edynburga. Kliknij przycisk <strong class="text-gold-300">„Karta V5 / Edytuj”</strong> na dowolnej postaci, aby otworzyć pełny arkusz Wampira: Maskarady V5 z klikalnymi kropkami Atrybutów, Dyscyplin, Głodu, Człowieczeństwa i Mocy Krwi.
                     </p>
@@ -511,8 +563,14 @@
                         <option value="ALL">Wszystkie Postacie</option>
                         <option value="Koteria Graczy">★ Koteria Graczy (BG)</option>
                         <option value="Camarilla">Camarilla</option>
+                        <option value="Przynależni Camarilli">Przynależni Camarilli</option>
+                        <option value="Zakon Alamutu">Zakon Alamutu (Banu Haqim)</option>
                         <option value="Anarchowie">Anarchowie</option>
+                        <option value="Sabat">Sabat</option>
                         <option value="Niezależni">Niezależni / Hecata</option>
+                        <option value="Lupini">Lupini</option>
+                        <option value="Plemię Wrzosowisk">Plemię Wrzosowisk (Gangrele)</option>
+                        <option value="Wygnańcy z Glasgow">Wygnańcy z Glasgow</option>
                         <option value="Druga Inkwizycja">Druga Inkwizycja / Łowcy</option>
                     </select>
 
@@ -648,7 +706,13 @@
                         <div class="flex flex-wrap items-center gap-4">
                             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#d4af37] inline-block"></span> Camarilla / Elizjum</span>
                             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#ef4444] inline-block"></span> Anarchowie / Podziemia</span>
-                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#10b981] inline-block"></span> Niezależni / Hecata / Lupini</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#d946ef] inline-block"></span> Sabat / Watahy</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#5eead4] inline-block"></span> Niezależni / Hecata</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#a3e635] inline-block"></span> Lupini</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#34d399] inline-block"></span> Plemię Wrzosowisk</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#60a5fa] inline-block"></span> Wygnańcy z Glasgow</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#fb923c] inline-block"></span> Zakon Alamutu</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#d6b88a] inline-block"></span> Przynależni Camarilli</span>
                             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#a855f7] inline-block"></span> Domena Koterii</span>
                         </div>
                     </div>
@@ -670,6 +734,38 @@
             <div id="domainsGridContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <!-- Wypełniane przez JS -->
             </div>
+        </section>
+
+
+        <div class="blood-divider my-12"></div>
+
+        <!-- =============================================================== -->
+        <!-- ROZDZIAŁ IV: DYSCYPLINY (panel widoczny dla Narratora i Graczy)  -->
+        <!-- =============================================================== -->
+        <section id="dyscypliny" class="py-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+                <div>
+                    <span class="text-xs font-header tracking-[0.25em] text-crimson-500 uppercase">Rozdział IV • Dary Krwi</span>
+                    <h2 class="font-header text-3xl sm:text-4xl font-bold text-white mt-1">Dyscypliny Spokrewnionych</h2>
+                    <p class="text-parchment/75 text-sm sm:text-base mt-2 max-w-3xl">
+                        Kliknij nazwę mocy, aby rozwinąć jej pełny opis. Dyscypliny są pogrupowane według poziomów kropek (1–5).
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gold-500/70 text-xs"></i>
+                        <input type="text" id="discSearchInput" oninput="filterDisciplines()" placeholder="Szukaj dyscypliny, klanu, mocy..." class="bg-crypt border border-gold-500/40 text-parchment text-xs rounded-xl pl-8 pr-3 py-2.5 focus:outline-none focus:border-crimson-500 w-full md:w-60">
+                    </div>
+                    <button onclick="addDiscipline()" class="edit-only-btn px-4 py-2 rounded-xl bg-crimson-800 hover:bg-crimson-600 text-white font-header text-xs uppercase tracking-wider flex items-center gap-2 border border-crimson-500/50 shadow-lg transition">
+                        <i class="fa-solid fa-plus"></i> Dodaj Dyscyplinę
+                    </button>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <nav id="discNav" class="lg:col-span-3 gothic-card rounded-2xl p-2 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible lg:sticky lg:top-4"></nav>
+                <div id="disciplinesGrid" class="lg:col-span-9 min-w-0"></div>
+            </div>
+            <p id="discEmpty" class="hidden text-center font-header text-parchment/60 py-8">Brak dyscyplin spełniających kryteria.</p>
         </section>
 
         <div class="blood-divider my-12"></div>
@@ -720,7 +816,7 @@
         <!-- =============================================================== -->
         <section id="narzedzia" class="py-8">
             <div class="text-center max-w-3xl mx-auto mb-10">
-                <span class="text-xs font-header uppercase tracking-[0.3em] text-crimson-500 block mb-2">Rozdział V • Arsenał Sesyjny V5</span>
+                <span class="text-xs font-header uppercase tracking-[0.3em] text-crimson-500 block mb-2">Rozdział VI • Arsenał Sesyjny V5</span>
                 <h2 class="font-header text-3xl sm:text-4xl font-bold text-white tracking-wide">Kości Głodu V5, Spotkania Nocne i Dziennik</h2>
             </div>
 
@@ -929,6 +1025,7 @@
                     <div>
                         <label class="block font-header text-[11px] uppercase text-gold-400 mb-1">Klan V5</label>
                         <select id="v5Clan" class="w-full bg-crypt border border-crimson-900/80 rounded-lg px-3 py-2 text-white focus:border-gold-400 focus:outline-none">
+                            <optgroup label="Wampiry">
                             <option value="Ventrue">Ventrue (Klan Królów)</option>
                             <option value="Toreador">Toreador (Klan Róży)</option>
                             <option value="Tremere">Tremere (Uzurpatorzy Krwi)</option>
@@ -945,7 +1042,13 @@
                             <option value="Salubri">Salubri (Uzdrowiciele)</option>
                             <option value="Caitiff">Caitiff (Bezklanowiec)</option>
                             <option value="Thin-Blood">Thin-Blood (Wampir Cienkiej Krwi)</option>
-                            <option value="Śmiertelnik / Łowca">Śmiertelnik / Ghul / Łowca SI</option>
+                            </optgroup>
+                            <optgroup label="Nie-wampiry">
+                            <option value="Ghul">Ghul (Sługa Krwi)</option>
+                            <option value="Łowca">Łowca (Łowca potworów / Druga Inkwizycja)</option>
+                            <option value="Śmiertelnik">Śmiertelnik</option>
+                            <option value="Wilkołak">Wilkołak (Lupin)</option>
+                            </optgroup>
                         </select>
                     </div>
                     <div>
@@ -953,8 +1056,14 @@
                         <select id="v5Faction" class="w-full bg-crypt border border-crimson-900/80 rounded-lg px-3 py-2 text-white focus:border-gold-400 focus:outline-none">
                             <option value="Koteria Graczy">★ Koteria Graczy (BG)</option>
                             <option value="Camarilla">Camarilla</option>
+                            <option value="Przynależni Camarilli">Przynależni Camarilli</option>
+                            <option value="Zakon Alamutu">Zakon Alamutu (Banu Haqim)</option>
                             <option value="Anarchowie">Anarchowie</option>
+                            <option value="Sabat">Sabat</option>
                             <option value="Niezależni">Niezależni / Hecata</option>
+                            <option value="Lupini">Lupini</option>
+                        <option value="Plemię Wrzosowisk">Plemię Wrzosowisk (Gangrele)</option>
+                        <option value="Wygnańcy z Glasgow">Wygnańcy z Glasgow</option>
                             <option value="Druga Inkwizycja">Druga Inkwizycja</option>
                         </select>
                     </div>
@@ -1084,7 +1193,22 @@
                     </div>
                 </div>
 
-                <!-- SEKCJA 4: DYSCYPLINY KRWI V5 ORAZ UMIEJĘTNOŚCI / SPECJALIZACJE -->
+                <!-- SEKCJA 3B: UMIEJĘTNOŚCI V5 (27 UMIEJĘTNOŚCI - KROPKI 1-5) -->
+                <div class="bg-obsidian/70 p-4 rounded-xl border border-white/10">
+                    <h4 class="font-header text-xs uppercase tracking-[0.2em] text-gold-400 text-center mb-4 border-b border-white/10 pb-2">
+                        Umiejętności V5 (Kliknij kropki 1–5, ponowne kliknięcie obniża poziom)
+                    </h4>
+                    <div id="v5SkillGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+                    <div class="mt-4 pt-3 border-t border-white/10">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block font-header text-[10px] uppercase text-parchment/70">Dodatkowe umiejętności (spoza listy)</label>
+                            <button type="button" onclick="addModalSkill()" class="px-2.5 py-1 rounded bg-gold-600 hover:bg-gold-500 text-obsidian text-[11px] font-header font-bold uppercase">+ Dodaj Własną</button>
+                        </div>
+                        <div id="v5SkillsList" class="space-y-2"></div>
+                    </div>
+                </div>
+
+                <!-- SEKCJA 4: DYSCYPLINY KRWI V5 ORAZ ATUTY / PRZEKONANIA -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <!-- Dyscypliny V5 -->
                     <div class="bg-obsidian/70 p-4 rounded-xl border border-crimson-900/60">
@@ -1104,20 +1228,8 @@
                     <!-- Kluczowe Umiejętności V5, Atuty (Merits), Ambicja i Przekonania -->
                     <div class="bg-obsidian/70 p-4 rounded-xl border border-white/10 space-y-3">
                         <h4 class="font-header text-xs uppercase tracking-widest text-gold-400 border-b border-white/10 pb-2">
-                            Umiejętności, Atuty (Merits) i Przekonania V5
+                            Atuty (Merits) i Przekonania V5
                         </h4>
-                        <div>
-                            <div class="flex items-center justify-between mb-1.5">
-                                <label class="block font-header text-[10px] uppercase text-parchment/70">Umiejętności (Skills) i Specjalizacje</label>
-                                <button type="button" onclick="addModalSkill()" class="px-2.5 py-1 rounded bg-gold-600 hover:bg-gold-500 text-obsidian text-[11px] font-header font-bold uppercase">+ Dodaj Umiejętność</button>
-                            </div>
-                            <div id="v5SkillsList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
-                            <datalist id="v5SkillSuggestions">
-                                <option value="Atletyka"><option value="Broń Biała"><option value="Broń Palna"><option value="Prowadzenie"><option value="Rzemiosło"><option value="Skradanie"><option value="Walka Wręcz"><option value="Przetrwanie">
-                                <option value="Etykieta"><option value="Wgląd"><option value="Zastraszanie"><option value="Przywództwo"><option value="Sztuka"><option value="Perswazja"><option value="Cwaniactwo"><option value="Przebiegłość">
-                                <option value="Wiedza Akademicka"><option value="Spostrzegawczość"><option value="Finanse"><option value="Śledztwo"><option value="Medycyna"><option value="Okultyzm"><option value="Polityka"><option value="Nauka"><option value="Technologia">
-                            </datalist>
-                        </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div>
                                 <label class="block font-header text-[10px] uppercase text-gold-400 mb-1">Ambicja (Ambition)</label>
@@ -1235,6 +1347,8 @@
         // Czysta kopia strony (zanim JS cokolwiek wyrenderuje) – baza do generowania wersji dla graczy
         const PAGE_SNAPSHOT = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
         const STORAGE_KEY = 'edinburgh_v5_master_chronicle_v2';
+        const DISCIPLINES_DEFAULT = [{"id": "disc0", "icon": "fa-paw", "name": "Zwierzęcość", "en": "Animalism", "desc": "Więź z wewnętrzną Bestią i światem zwierząt: wyczuwanie, rozmowa z nimi i podporządkowywanie ich.", "clans": "Gangrel, Nosferatu, Ravnos, Tzimisce", "powers": [{"level": 1, "name": "Więź z Chowańcem", "en": "Bond Famulus", "desc": ""}, {"level": 1, "name": "Wyczuć Bestię", "en": "Sense the Beast", "desc": ""}, {"level": 2, "name": "Zwierzęce Szepty", "en": "Feral Whispers", "desc": ""}, {"level": 3, "name": "Zwierzęca Posoka", "en": "Animal Succulence", "desc": ""}, {"level": 3, "name": "Uciszyć Bestię", "en": "Quell the Beast", "desc": ""}, {"level": 3, "name": "Nieumarły Rój", "en": "Unliving Hive", "desc": ""}, {"level": 4, "name": "Wchłonięcie Ducha", "en": "Subsume the Spirit", "desc": ""}, {"level": 5, "name": "Władza nad Zwierzętami", "en": "Animal Dominion", "desc": ""}, {"level": 5, "name": "Wydobyć Bestię", "en": "Draw Out the Beast", "desc": ""}]}, {"id": "disc1", "icon": "fa-eye", "name": "Auspex", "en": "Auspex", "desc": "Nadnaturalnie wyostrzone zmysły, intuicja i zdolność odczytywania ukrytych prawd.", "clans": "Malkavian, Toreador, Tremere, Hecata, Salubri", "powers": [{"level": 1, "name": "Wyostrzone Zmysły", "en": "Heightened Senses", "desc": ""}, {"level": 1, "name": "Wyczuć Niewidzialne", "en": "Sense the Unseen", "desc": ""}, {"level": 2, "name": "Przeczucie", "en": "Premonition", "desc": ""}, {"level": 3, "name": "Zajrzeć w Duszę", "en": "Scry the Soul", "desc": ""}, {"level": 3, "name": "Dzielić Zmysły", "en": "Share the Senses", "desc": ""}, {"level": 4, "name": "Dotyk Ducha", "en": "Spirit's Touch", "desc": ""}, {"level": 5, "name": "Jasnowidzenie", "en": "Clairvoyance", "desc": ""}, {"level": 5, "name": "Opętanie", "en": "Possession", "desc": ""}, {"level": 5, "name": "Telepatia", "en": "Telepathy", "desc": ""}]}, {"id": "disc2", "icon": "fa-droplet", "name": "Magia Krwi", "en": "Blood Sorcery", "desc": "Rytuały i zaklęcia napędzane krwią – Tremere i Banu Haqim strzegą ich jak skarbu.", "clans": "Tremere, Banu Haqim", "powers": [{"level": 1, "name": "Żrąca Vitae", "en": "Corrosive Vitae", "desc": ""}, {"level": 1, "name": "Smak Krwi", "en": "A Taste for Blood", "desc": ""}, {"level": 2, "name": "Wygaszenie Vitae", "en": "Extinguish Vitae", "desc": ""}, {"level": 3, "name": "Krew Mocy", "en": "Blood of Potency", "desc": ""}, {"level": 3, "name": "Dotyk Skorpiona", "en": "Scorpion's Touch", "desc": ""}, {"level": 4, "name": "Kradzież Vitae", "en": "Theft of Vitae", "desc": ""}, {"level": 5, "name": "Pieszczota Baala", "en": "Baal's Caress", "desc": ""}, {"level": 5, "name": "Kocioł Krwi", "en": "Cauldron of Blood", "desc": ""}]}, {"id": "disc3", "icon": "fa-bolt", "name": "Szybkość", "en": "Celerity", "desc": "Przekraczająca ludzkie pojęcie szybkość, refleks i precyzja ruchów.", "clans": "Banu Haqim, Brujah, Toreador", "powers": [{"level": 1, "name": "Kocia Zwinność", "en": "Cat's Grace", "desc": ""}, {"level": 1, "name": "Szybkie Refleksy", "en": "Rapid Reflexes", "desc": ""}, {"level": 2, "name": "Chyżość", "en": "Fleetness", "desc": ""}, {"level": 3, "name": "Mgnienie", "en": "Blink", "desc": ""}, {"level": 3, "name": "Przemierzenie", "en": "Traversal", "desc": ""}, {"level": 4, "name": "Napój Elegancji", "en": "Draught of Elegance", "desc": ""}, {"level": 4, "name": "Niezawodny Cel", "en": "Unerring Aim", "desc": ""}, {"level": 5, "name": "Uderzenie Pioruna", "en": "Lightning Strike", "desc": ""}, {"level": 5, "name": "Ułamek Sekundy", "en": "Split Second", "desc": ""}]}, {"id": "disc4", "icon": "fa-brain", "name": "Dominacja", "en": "Dominate", "desc": "Narzucanie własnej woli: rozkazy, zacieranie wspomnień i przepisywanie cudzych decyzji.", "clans": "Lasombra, Malkavian, Tremere, Tzimisce, Ventrue, Salubri", "powers": [{"level": 1, "name": "Zamglić Pamięć", "en": "Cloud Memory", "desc": ""}, {"level": 1, "name": "Przymus", "en": "Compel", "desc": ""}, {"level": 2, "name": "Zahipnotyzować", "en": "Mesmerize", "desc": ""}, {"level": 2, "name": "Obłęd", "en": "Dementation", "desc": ""}, {"level": 3, "name": "Zapominający Umysł", "en": "The Forgetful Mind", "desc": ""}, {"level": 3, "name": "Ukryty Rozkaz", "en": "Submerged Directive", "desc": ""}, {"level": 4, "name": "Racjonalizacja", "en": "Rationalize", "desc": ""}, {"level": 5, "name": "Masowa Manipulacja", "en": "Mass Manipulation", "desc": ""}, {"level": 5, "name": "Ostateczny Dekret", "en": "Terminal Decree", "desc": ""}]}, {"id": "disc5", "icon": "fa-shield-halved", "name": "Wytrzymałość", "en": "Fortitude", "desc": "Nadludzka odporność na ból, obrażenia i wpływy zewnętrzne.", "clans": "Gangrel, Hecata, Salubri, Ventrue", "powers": [{"level": 1, "name": "Odporność", "en": "Resilience", "desc": ""}, {"level": 1, "name": "Niewzruszony Umysł", "en": "Unswayable Mind", "desc": ""}, {"level": 2, "name": "Twardość", "en": "Toughness", "desc": ""}, {"level": 2, "name": "Wytrzymałe Bestie", "en": "Enduring Beasts", "desc": ""}, {"level": 3, "name": "Zlekceważyć Zgubę", "en": "Defy Bane", "desc": ""}, {"level": 3, "name": "Umocnić Wewnętrzną Fasadę", "en": "Fortify the Inner Facade", "desc": ""}, {"level": 4, "name": "Napój Wytrzymałości", "en": "Draught of Endurance", "desc": ""}, {"level": 5, "name": "Marmurowe Ciało", "en": "Flesh of Marble", "desc": ""}, {"level": 5, "name": "Siła z Bólu", "en": "Prowess from Pain", "desc": ""}]}, {"id": "disc6", "icon": "fa-user-secret", "name": "Zaciemnienie", "en": "Obfuscate", "desc": "Sztuka niewidzialności, maskowania i znikania z pamięci śmiertelników.", "clans": "Banu Haqim, Malkavian, Nosferatu, Ravnos, Ministry", "powers": [{"level": 1, "name": "Płaszcz Cieni", "en": "Cloak of Shadows", "desc": ""}, {"level": 1, "name": "Cisza Śmierci", "en": "Silence of Death", "desc": ""}, {"level": 2, "name": "Niewidoczne Przejście", "en": "Unseen Passage", "desc": ""}, {"level": 3, "name": "Duch w Maszynie", "en": "Ghost in the Machine", "desc": ""}, {"level": 3, "name": "Maska Tysiąca Twarzy", "en": "Mask of a Thousand Faces", "desc": ""}, {"level": 4, "name": "Ukrycie", "en": "Conceal", "desc": ""}, {"level": 4, "name": "Zniknięcie", "en": "Vanish", "desc": ""}, {"level": 5, "name": "Ukryć Zgromadzenie", "en": "Cloak the Gathering", "desc": ""}, {"level": 5, "name": "Oszukańcze Oblicze", "en": "Impostor's Guise", "desc": ""}]}, {"id": "disc7", "icon": "fa-skull", "name": "Otchłań", "en": "Oblivion", "desc": "Mroczna moc Krainy Cieni i śmierci. Każde użycie grozi „Skalą Otchłani” – ryzykowna dyscyplina.", "clans": "Hecata, Lasombra", "powers": [{"level": 1, "name": "Wzrok Otchłani", "en": "Oblivion's Sight", "desc": ""}, {"level": 1, "name": "Popioły do Popiołów", "en": "Ashes to Ashes", "desc": ""}, {"level": 2, "name": "Rzucić Cień", "en": "Shadow Cast", "desc": ""}, {"level": 3, "name": "Ramiona Ahrimana", "en": "Arms of Ahriman", "desc": ""}]}, {"id": "disc8", "icon": "fa-hand-fist", "name": "Potencja", "en": "Potence", "desc": "Nieludzka siła: miażdżące ciosy, skoki i niszczenie wszystkiego, co stanie na drodze.", "clans": "Brujah, Lasombra, Nosferatu", "powers": [{"level": 1, "name": "Śmiertelne Ciało", "en": "Lethal Body", "desc": ""}, {"level": 1, "name": "Szybujący Skok", "en": "Soaring Leap", "desc": ""}, {"level": 2, "name": "Wprawa", "en": "Prowess", "desc": ""}, {"level": 3, "name": "Brutalne Żerowanie", "en": "Brutal Feed", "desc": ""}, {"level": 3, "name": "Iskra Gniewu", "en": "Spark of Rage", "desc": ""}, {"level": 4, "name": "Nadnaturalny Uścisk", "en": "Uncanny Grip", "desc": ""}, {"level": 5, "name": "Napój Potęgi", "en": "Draught of Might", "desc": ""}, {"level": 5, "name": "Wstrząs Ziemi", "en": "Earthshock", "desc": ""}, {"level": 5, "name": "Pięść Kaina", "en": "Fist of Caine", "desc": ""}]}, {"id": "disc9", "icon": "fa-star", "name": "Prezencja", "en": "Presence", "desc": "Nadnaturalny magnetyzm – strach, uwielbienie i pożądanie na zawołanie.", "clans": "Brujah, Toreador, Ventrue, Ravnos, Ministry", "powers": [{"level": 1, "name": "Podziw", "en": "Awe", "desc": ""}, {"level": 1, "name": "Zastraszenie", "en": "Daunt", "desc": ""}, {"level": 2, "name": "Przeciągły Pocałunek", "en": "Lingering Kiss", "desc": ""}, {"level": 2, "name": "Przerażające Spojrzenie", "en": "Dread Gaze", "desc": ""}, {"level": 3, "name": "Oczarowanie", "en": "Entrancement", "desc": ""}, {"level": 4, "name": "Nieodparty Głos", "en": "Irresistible Voice", "desc": ""}, {"level": 4, "name": "Zawieszenie Niewiary", "en": "Suspend Disbelief", "desc": ""}, {"level": 5, "name": "Majestat", "en": "Majesty", "desc": ""}, {"level": 5, "name": "Gwiezdny Magnetyzm", "en": "Star Magnetism", "desc": ""}]}, {"id": "disc10", "icon": "fa-dragon", "name": "Zmiennokształtność", "en": "Protean", "desc": "Przemiana ciała: pazury, wtopienie w ziemię, postać zwierzęcia, mgły.", "clans": "Gangrel, Ministry, Tzimisce", "powers": [{"level": 1, "name": "Oczy Bestii", "en": "Eyes of the Beast", "desc": ""}, {"level": 1, "name": "Ciężar Piórka", "en": "Weight of the Feather", "desc": ""}, {"level": 2, "name": "Dzikie Szpony", "en": "Feral Weapons", "desc": ""}, {"level": 3, "name": "Wtopienie w Ziemię", "en": "Earth Meld", "desc": ""}, {"level": 3, "name": "Zmiana Kształtu", "en": "Shapechange", "desc": ""}, {"level": 4, "name": "Metamorfoza", "en": "Metamorphosis", "desc": ""}, {"level": 5, "name": "Postać Mgły", "en": "Mist Form", "desc": ""}, {"level": 5, "name": "Nieskrępowane Serce", "en": "The Unfettered Heart", "desc": ""}]}, {"id": "disc11", "icon": "fa-flask", "name": "Alchemia Rozrzedzonej Krwi", "en": "Thin-Blood Alchemy", "desc": "Dyscyplina wyłącznie dla Rozrzedzonej Krwi: tworzenie formuł (mikstur), nie mocy. Jej poziom decyduje o sile receptur.", "clans": "Rozrzedzona Krew (Thin-Blooded)", "powers": [{"level": 1, "name": "Formuły poziomu 1", "en": "", "desc": ""}, {"level": 2, "name": "Formuły poziomu 2", "en": "", "desc": ""}, {"level": 3, "name": "Formuły poziomu 3", "en": "", "desc": ""}, {"level": 4, "name": "Formuły poziomu 4", "en": "", "desc": ""}, {"level": 5, "name": "Formuły poziomu 5", "en": "", "desc": ""}]}];
+        let discOpen = new Set();
         let isEditMode = true;
         let currentCampaignMode = 'storyteller'; // 'player' lub 'storyteller'
         let activeActIndex = 0;
@@ -1600,7 +1714,7 @@
                         id: "char-npc-9",
                         name: "Inspektor Fiona Craig",
                         role: "Dowódczyni Komórki „Kaledonia” (FIRSTLIGHT)",
-                        clan: "Śmiertelnik / Łowca",
+                        clan: "Łowca",
                         faction: "Druga Inkwizycja",
                         generation: "Łowczyni (SO15 / FIRSTLIGHT)",
                         sire: "Brak (Śmiertelniczka)",
@@ -1787,6 +1901,24 @@
                         description: "Edynburska Camarilla przypomina feudalną twierdzę. Obowiązuje drakoński Dekret Ciszy i bezwzględne egzekwowanie Tradycji przez Szeryfa Tariqa al-Mansoora."
                     },
                     {
+                        id: "camarilla-affiliates",
+                        name: "Przynależni Camarilli: Słudzy Dworu",
+                        subtitle: "Ghule, Klienci i Śmiertelni Wasale",
+                        leader: "Szambelan Księcia MacLeoda oraz Harpie poszczególnych klanów",
+                        territory: "Zamek Edynburski (służba), posiadłości New Town, Calton Hill",
+                        description: "Krąg ghuli, śmiertelnych agentów, prawników, lekarzy i policjantów związanych krwią lub długiem z Dworem Księcia. Nie są Spokrewnionymi, lecz bez nich Maskarada w Edynburgu rozpadłaby się w tydzień. Wierni są tak długo, jak długo płynie Vitae.",
+                        stSecret: "Co najmniej dwoje ghuli z komnat Szambelana regularnie przekazuje informacje Drugiej Inkwizycji, szantażowani przez agentkę Moirę Kane."
+                    },
+                    {
+                        id: "banu-haqim",
+                        name: "Zakon Alamutu: Sędziowie z Pustynnej Cytadeli",
+                        subtitle: "Banu Haqim • Sędziowie Krwi",
+                        leader: "Szeryf Tariq al-Mansoor („Cień Kaledonii”)",
+                        territory: "Wieża Szeryfa na Zamku, Calton Hill, ścieżki patrolowe Royal Mile",
+                        description: "Banu Haqim w Edynburgu służą jako Szeryfowie i wykonawcy wyroków Księcia, zachowując jednak własny kodeks sprawiedliwości sięgający Alamutu. Wypełniają Tradycje bezwzględnie, a ich Klątwa Krwi sprawia, że wampirza Vitae grzeszników budzi w nich paląca żądzę.",
+                        stSecret: "Zakon po cichu bada, czy Książę MacLeod nie popełnił diablerii na londyńskim Starszym. Tariq czeka na dowód, zanim wyda wyrok."
+                    },
+                    {
                         name: "Ruch Anarchistyczny: Wolna Baronia Leith",
                         subtitle: "Zjednoczeni Buntownicy • Doki i Kluby",
                         leader: "Baronowie Fiona Gallagher i Callum Campbell (Brujah)",
@@ -1794,11 +1926,47 @@
                         description: "Kontrolują doki, przemyt morski oraz alternatywną scenę klubową. Oferują azyl bezklanowcom (Caitiff) oraz wampirom Cienkiej Krwi (Thin-Bloods)."
                     },
                     {
+                        id: "sabbat",
+                        name: "Sabat: Watahy Miecza Kaina",
+                        subtitle: "Uchodźcy z Londynu • Nomadzi Pod Ziemią",
+                        leader: "Arcybiskup Marcus Vane „Ostrze Rzeki” (Lasombra) oraz Kapłanka Wilgefortis (Gangrel)",
+                        territory: "Podziemia South Bridge Vaults (niższe poziomy), Craigmillar Castle, opuszczone wiadukty Cowgate",
+                        description: "Resztki londyńskich Watah, które przetrwały Operację FIRSTLIGHT, wyznają Ścieżkę Kaina i gardzą Camarillą jako „oswojonymi bydlętami Starszyzny”. Nie szukają azylu, lecz zemsty i nowego domu. Tropy rytualnych morderstw w Mary King’s Close prowadzą ich wprost do podejrzeń o Kult Dziewiątego Legionu. Dla Księcia MacLeoda to wróg numer jeden, dla Anarchów potencjalny sojusznik i zagrożenie jednocześnie.",
+                        stSecret: "Wataha „Czarny Lew” przyszła do Edynburga na rozkaz własnego Kardynała: ma odnaleźć Matuzalema Valeriusa, zanim zrobi to Camarilla. Wilgefortis potajemnie prowadzi rozmowy z Fiona Gallagher o wspólnym uderzeniu na Książęcy Dwór."
+                    },
+                    {
                         name: "Niezależni: Klan Hecata (Rodzina Dunsirn)",
                         subtitle: "Szkoccy Bankierzy Śmierci i Nekromanci",
                         leader: "Duncan Dunsirn & Ojciec Gideon Ross",
                         territory: "Greyfriars Kirkyard, Charlotte Square",
                         description: "Szkocka gałąź klanu Hecata łączy wielką bankowość z nekromancją Oblivion. Piorą kapitał Starszyzny i pilnują, by duchy z nawiedzonego Edynburga nie rozdarły Zasłony."
+                    },
+                    {
+                        id: "lupini",
+                        name: "Lupini: Wataha z Arthur's Seat",
+                        subtitle: "Szkockie Wilkołaki • Strażnicy Wzgórza",
+                        leader: "Alfa Watahy (imię nieznane, znana jedynie jako „Wrzosowa Matka”)",
+                        territory: "Arthur's Seat, bazaltowe klify, Holyrood Park",
+                        description: "Dzika wataha wilkołaków, która uważa wygasły wulkan za swoje święte terytorium na długo przed powstaniem Camarilli. Pogardzają Spokrewnionymi i atakują każdego wampira, który wejdzie na wzgórze po zmroku. Ich gniew budzi się najszybciej, gdy w pobliżu zostaje przelana krew.",
+                        stSecret: "Wataha pilnuje w podziemnej komorze reliktu, który jest powodem zainteresowania Księcia tym wzgórzem. Jeśli ktoś go naruszy, Lupini ruszą na miasto."
+                    },
+                    {
+                        id: "gangrel-tribe",
+                        name: "Plemię Wrzosowisk: Wolni Gangrele",
+                        subtitle: "Gangrele spoza miasta • Nomadzi Highlandów",
+                        leader: "Starsza Mairead „Wilcza Pieśń” (Gangrel)",
+                        territory: "Pentland Hills, wrzosowiska i lasy poza obrębem Edynburga",
+                        description: "Dzicy Gangrele, którzy odrzucili życie w murach miasta i krążą po wzgórzach oraz borach Szkocji. Nie uznają władzy Księcia ani Sabatu, a przejście przez ich ziemie wymaga pozwolenia. Są jedynymi Spokrewnionymi, z którymi Lupini toczą rozmowy zamiast wojny.",
+                        stSecret: "Mairead przechowuje wspomnienia o sojuszu Gangreli z Lupinami z czasów sprzed Camarilli. Jeśli ktoś ją przekona, wataha z Arthur's Seat może przestać być wrogiem miasta."
+                    },
+                    {
+                        id: "glasgow-exiles",
+                        name: "Wygnańcy z Glasgow: Dwór Upadłego Księcia",
+                        subtitle: "Glasgow • Wygnany Książę i jego lojaliści",
+                        leader: "Były Książę Glasgow Fergus Dunbar (Ventrue), pozbawiony tronu",
+                        territory: "Domeny w Glasgow (kontestowane), kryjówki na przedmieściach i szlakach do Edynburga",
+                        description: "Fergus Dunbar rządził Glasgow, dopóki rywale nie wygnali go z miasta. Wraz z garstką wiernych szuka sojuszników, by odzyskać koronę, i próbuje wykorzystać słabość Camarilli po upadku Londynu. W Edynburgu jest równocześnie gościem, petentem i zagrożeniem dla Księcia MacLeoda.",
+                        stSecret: "Dunbar nie został wygnany tylko przez rywali. Sprzedał część Glasgow Sabatowi w zamian za ochronę i teraz próbuje to ukryć przed Dworem MacLeoda."
                     },
                     {
                         name: "Koteria Graczy: Strażnicy Krwawego Krzyża",
@@ -1910,6 +2078,182 @@
             }
         }
 
+
+        // =================================================================
+        // DYSCYPLINY (edytowalne opisy mocy, rozwijane po kliknięciu)
+        // =================================================================
+        function ensureDisciplines() {
+            if (!masterData.disciplines || !Array.isArray(masterData.disciplines.list)) {
+                masterData.disciplines = { list: JSON.parse(JSON.stringify(DISCIPLINES_DEFAULT)) };
+                saveMasterData();
+            }
+        }
+        function discToggle(el, key) { if (el.open) discOpen.add(key); else discOpen.delete(key); }
+        function updateDiscField(d, f, v) {
+            masterData.disciplines.list[d][f] = v.trim();
+            if (f === 'name') { const sp = document.querySelector(`#dsb-${d} span`); if (sp) sp.textContent = v.trim(); }
+            saveMasterData();
+        }
+        function updateDiscPower(d, p, f, v) {
+            masterData.disciplines.list[d].powers[p][f] = f === 'desc' ? v : v.trim();
+            if (f === 'cost' || f === 'pool' || f === 'duration') {
+                const c = document.getElementById(`dpc-${d}-${p}`);
+                if (c) c.innerHTML = discChips(masterData.disciplines.list[d].powers[p]);
+            }
+            if (f === 'name' || f === 'en') {
+                const pw = masterData.disciplines.list[d].powers[p];
+                const el = document.getElementById(`dpn-${d}-${p}`);
+                if (el) el.innerHTML = esc(pw.name || 'Bez nazwy') + (pw.en ? ` <span class="text-[11px] text-parchment/45 font-sans">(${esc(pw.en)})</span>` : '');
+            }
+            saveMasterData();
+        }
+        function addDiscipline() {
+            if (PLAYER_BUILD) return;
+            masterData.disciplines.list.push({ id: 'disc' + Date.now(), icon: 'fa-droplet', name: 'Nowa Dyscyplina', en: '', desc: '', clans: '', powers: [] });
+            discActive = masterData.disciplines.list.length - 1;
+            const si = document.getElementById('discSearchInput'); if (si) si.value = '';
+            renderDisciplines();
+            saveMasterData('Dodano nową dyscyplinę');
+        }
+        function deleteDiscipline(d) {
+            if (PLAYER_BUILD || !confirm('Usunąć całą dyscyplinę wraz z mocami?')) return;
+            masterData.disciplines.list.splice(d, 1);
+            discActive = 0;
+            discOpen.clear();
+            renderDisciplines();
+            saveMasterData('Usunięto dyscyplinę');
+        }
+        function addDiscPower(d, level) {
+            if (PLAYER_BUILD) return;
+            const arr = masterData.disciplines.list[d].powers;
+            arr.push({ level, name: 'Nowa moc', en: '', desc: '' });
+            discOpen.add(`${d}:${arr.length - 1}`);
+            renderDisciplines();
+            saveMasterData('Dodano moc');
+        }
+        function deleteDiscPower(d, p) {
+            if (PLAYER_BUILD || !confirm('Usunąć tę moc?')) return;
+            masterData.disciplines.list[d].powers.splice(p, 1);
+            discOpen.clear();
+            renderDisciplines();
+            saveMasterData('Usunięto moc');
+        }
+        let discActive = 0;
+        function filterDisciplines() { renderDisciplines(); }
+        function selectDiscipline(i) { discActive = i; discOpen.clear(); renderDisciplines(); }
+        function fmtDesc(t) {
+            const inline = x => esc(x).replace(/\*\*(.+?)\*\*/g, '<strong class="text-gold-300 font-semibold">$1</strong>');
+            const isMark = l => /^\s*[■▪◆]\s*/.test(l);
+            const isBul = l => /^\s*[-•*]\s+/.test(l);
+            // scal linie łamane "na sztywno" (np. wklejone z PDF) w jeden ciągły tekst
+            const join = lines => lines.reduce((acc, l) => {
+                l = l.trim();
+                if (!acc) return l;
+                return /[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]-$/.test(acc) && /^[a-ząćęłńóśźż]/.test(l) ? acc.slice(0, -1) + l : acc + ' ' + l;
+            }, '');
+            return String(t || '').trim().split(/\n\s*\n/).filter(b => b.trim()).map(b => {
+                const lines = b.split('\n').filter(l => l.trim());
+                if (lines.every(isBul))
+                    return '<ul class="list-disc pl-5 space-y-1">' + lines.map(l => '<li>' + inline(l.replace(/^\s*[-•*]\s+/, '')) + '</li>').join('') + '</ul>';
+                // nowy akapit przy każdej linii zaczynającej się od ■
+                const paras = []; let cur = [];
+                lines.forEach(l => { if (isMark(l) && cur.length) { paras.push(cur); cur = []; } cur.push(l); });
+                if (cur.length) paras.push(cur);
+                return paras.map(pl => {
+                    let txt = join(pl);
+                    if (isMark(txt)) {
+                        txt = txt.replace(/^\s*[■▪◆]\s*/, '');
+                        const m = txt.match(/^([^:]{1,40}):\s*(.*)$/);
+                        const body = m ? `<strong class="text-gold-300 font-semibold">${esc(m[1])}:</strong> ${inline(m[2])}` : inline(txt);
+                        return `<p><span class="text-crimson-500 mr-1.5">■</span>${body}</p>`;
+                    }
+                    return '<p>' + inline(txt) + '</p>';
+                }).join('');
+            }).join('');
+        }
+        function discChips(pw) {
+            const chip = (lbl, v) => v ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-crypt border border-gold-500/30 text-xs"><span class="font-header uppercase text-[10px] tracking-wider text-gold-400">${lbl}</span><span class="text-parchment">${esc(v)}</span></span>` : '';
+            return chip('Koszt', pw.cost) + chip('Pula kości', pw.pool) + chip('Czas trwania', pw.duration);
+        }
+        function discDescInput(el, d, p) {
+            el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px';
+            masterData.disciplines.list[d].powers[p].desc = el.value;
+            const v = document.getElementById(`dpv-${d}-${p}`);
+            if (v) { v.innerHTML = fmtDesc(el.value); v.classList.toggle('is-empty', !el.value.trim()); }
+        }
+        function renderDisciplines() {
+            const grid = document.getElementById('disciplinesGrid'), nav = document.getElementById('discNav');
+            if (!grid || !nav || !masterData.disciplines) return;
+            const list = masterData.disciplines.list;
+            const q = ((document.getElementById('discSearchInput') || {}).value || '').toLowerCase().trim();
+            const hay = dc => [dc.name, dc.en, dc.clans, dc.desc, ...dc.powers.map(x => [x.name, x.en, x.desc].join(' '))].join(' ').toLowerCase();
+            const idxs = list.map((_, i) => i).filter(i => !q || hay(list[i]).includes(q));
+            document.getElementById('discEmpty').classList.toggle('hidden', idxs.length > 0);
+            if (!idxs.includes(discActive)) discActive = idxs.length ? idxs[0] : 0;
+
+            nav.innerHTML = idxs.map(i => `
+                <button id="dsb-${i}" onclick="selectDiscipline(${i})" class="shrink-0 flex items-center gap-2.5 text-left px-3 py-2 rounded-xl font-header text-sm transition border ${i === discActive ? 'bg-crimson-800/70 border-crimson-500/60 text-white' : 'border-transparent text-parchment/80 hover:bg-white/5 hover:text-gold-300'}">
+                    <i class="fa-solid ${esc(list[i].icon || 'fa-droplet')} w-4 text-center ${i === discActive ? 'text-gold-300' : 'text-crimson-500'}"></i>
+                    <span class="whitespace-nowrap lg:whitespace-normal">${esc(list[i].name)}</span>
+                </button>`).join('');
+            if (!idxs.length) { grid.innerHTML = ''; return; }
+
+            const d = discActive, dc = list[d];
+            const field = (lbl, key, p, pw) => `<label class="block"><span class="text-[10px] font-header uppercase text-gold-400">${lbl}</span><input type="text" value="${esc(pw[key] || '')}" onchange="updateDiscPower(${d}, ${p}, '${key}', this.value)" class="mt-0.5 w-full bg-crypt border border-gold-500/30 rounded-md px-2 py-1 text-xs text-parchment focus:outline-none focus:border-crimson-500"></label>`;
+
+            const levels = [1, 2, 3, 4, 5].map(lv => {
+                const items = dc.powers.map((pw, p) => ({ pw, p })).filter(x => x.pw.level === lv);
+                const rows = items.map(({ pw, p }) => {
+                    const desc = pw.desc || '';
+                    return `
+                    <details class="disc-power rounded-xl bg-obsidian/70 border border-white/10" ${discOpen.has(d + ':' + p) ? 'open' : ''} ontoggle="discToggle(this, '${d}:${p}')">
+                        <summary class="cursor-pointer select-none px-4 py-3 flex items-center gap-2.5 text-base text-parchment hover:text-gold-300">
+                            <i class="fa-solid fa-chevron-right disc-chev text-[11px] text-crimson-500 transition-transform"></i>
+                            <span id="dpn-${d}-${p}" class="font-semibold">${esc(pw.name || 'Bez nazwy')}${pw.en ? ` <span class="text-xs text-parchment/45 font-sans font-normal">(${esc(pw.en)})</span>` : ''}</span>
+                        </summary>
+                        <div class="px-4 pb-5 pt-3 space-y-3 border-t border-white/5">
+                            <div id="dpc-${d}-${p}" class="flex flex-wrap gap-2 empty:hidden">${discChips(pw)}</div>
+                            <div id="dpv-${d}-${p}" class="disc-view text-parchment/90 ${desc.trim() ? '' : 'is-empty'}">${fmtDesc(desc)}</div>
+                            <div class="edit-only-btn hidden space-y-2 pt-2 border-t border-white/5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                    <div><span class="text-[10px] font-header uppercase text-gold-400">Nazwa (PL)</span><div onblur="updateDiscPower(${d}, ${p}, 'name', this.innerText)" class="dyn-editable text-parchment">${esc(pw.name)}</div></div>
+                                    <div><span class="text-[10px] font-header uppercase text-gold-400">Nazwa oryginalna (EN)</span><div onblur="updateDiscPower(${d}, ${p}, 'en', this.innerText)" class="dyn-editable text-parchment">${esc(pw.en || '')}</div></div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${field('Koszt', 'cost', p, pw)}${field('Pula kości', 'pool', p, pw)}${field('Czas trwania', 'duration', p, pw)}</div>
+                                <label class="block"><span class="text-[10px] font-header uppercase text-gold-400">Opis <span class="normal-case text-parchment/50">– pusta linia = nowy akapit, „- ” = punktor, **tekst** = pogrubienie</span></span>
+                                <textarea oninput="discDescInput(this, ${d}, ${p})" onchange="saveMasterData()" rows="${Math.max(5, desc.split('\n').length + Math.floor(desc.length / 80))}" class="mt-0.5 block w-full resize-y bg-crypt border border-gold-500/30 rounded-md px-3 py-2 text-sm leading-relaxed text-parchment focus:outline-none focus:border-crimson-500" placeholder="Wpisz opis mocy…">${esc(desc)}</textarea></label>
+                                <button onclick="deleteDiscPower(${d}, ${p})" class="text-[11px] font-header uppercase text-crimson-400 hover:text-crimson-300"><i class="fa-solid fa-trash"></i> Usuń moc</button>
+                            </div>
+                        </div>
+                    </details>`;
+                }).join('');
+                return `
+                    <div class="${items.length ? '' : 'edit-only-btn hidden'}">
+                        <div class="flex items-center justify-between mb-2 mt-6">
+                            <span class="text-xs font-header uppercase tracking-wider text-gold-400">Poziom ${lv} <span class="text-crimson-500 tracking-normal">${'●'.repeat(lv)}</span></span>
+                            <button onclick="addDiscPower(${d}, ${lv})" class="edit-only-btn hidden text-[11px] font-header uppercase text-parchment/70 hover:text-gold-300"><i class="fa-solid fa-plus"></i> moc</button>
+                        </div>
+                        <div class="space-y-2">${rows}</div>
+                    </div>`;
+            }).join('');
+
+            grid.innerHTML = `
+                <article class="disc-card gothic-card ornament-corners rounded-2xl p-5 sm:p-7">
+                    <div class="flex items-start gap-4 mb-4">
+                        <div class="w-14 h-14 shrink-0 rounded-xl bg-obsidian border border-crimson-800/80 flex items-center justify-center text-crimson-400 text-2xl"><i class="fa-solid ${esc(dc.icon || 'fa-droplet')}"></i></div>
+                        <div class="min-w-0 flex-1">
+                            <h3 onblur="updateDiscField(${d}, 'name', this.innerText)" class="dyn-editable font-serif text-3xl sm:text-4xl font-bold text-white leading-tight">${esc(dc.name)}</h3>
+                            <div onblur="updateDiscField(${d}, 'en', this.innerText)" class="dyn-editable text-xs font-header uppercase tracking-wider text-parchment/50 mt-0.5">${esc(dc.en || '')}</div>
+                        </div>
+                        <button onclick="deleteDiscipline(${d})" title="Usuń dyscyplinę" class="edit-only-btn hidden text-crimson-400 hover:text-crimson-300 text-sm"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                    <p onblur="updateDiscField(${d}, 'desc', this.innerText)" class="dyn-editable font-serif text-lg leading-7 text-parchment/85 max-w-[90ch] mb-3">${esc(dc.desc || '')}</p>
+                    <p class="text-xs font-header uppercase tracking-wider text-gold-400"><i class="fa-solid fa-droplet text-crimson-500 mr-1"></i>Klany: <span onblur="updateDiscField(${d}, 'clans', this.innerText)" class="dyn-editable text-parchment/80 normal-case tracking-normal font-sans">${esc(dc.clans || '')}</span></p>
+                    ${levels}
+                </article>`;
+            applyEditModeAttributes();
+        }
+
         // =================================================================
         // GŁÓWNA FUNKCJA RENDERUJĄCA WSZYSTKIE SEKCJE
         // =================================================================
@@ -1917,7 +2261,7 @@
             const safe = f => { try { f(); } catch (e) { console.warn(e); } };
             [ensureDataShape, renderStaticEditableFields, renderMasqueradeDots, renderActsSection, renderCharacters,
              renderMapAndDomains, renderTerritories, renderTimeline, renderFactions, renderSessions, renderBoons,
-             applyEditModeAttributes].forEach(safe);
+             ensureDisciplines, renderDisciplines, applyEditModeAttributes].forEach(safe);
         }
 
         // Renderowanie prostych pól tekstowych z data-editable="sekcja.pole"
@@ -2007,7 +2351,7 @@
                         <!-- Sceny w Akcie -->
                         <div class="pt-3">
                             <div class="flex items-center justify-between mb-3">
-                                <span class="font-header text-xs uppercase tracking-widest text-gold-400">Kluczowe Sceny Aktu (Kliknij tekst, aby edytować)</span>
+                                <span class="font-header text-xs uppercase tracking-widest text-gold-400">Kluczowe Sceny Aktu</span>
                                 <button onclick="addSceneToAct(${activeActIndex})" class="edit-only-btn text-xs px-2.5 py-1 rounded bg-crimson-900/70 hover:bg-crimson-700 text-white font-header uppercase border border-crimson-500/40">
                                     + Dodaj Scenę
                                 </button>
@@ -2140,6 +2484,17 @@
         // =================================================================
         // ROZDZIAŁ II: PROFILE POSTACI V5 (KARTY I MODAL V5)
         // =================================================================
+        // Ustawia klan w liście. Wartość spoza listy (np. stary wpis) jest dodawana jako opcja, żeby zapis jej nie skasował.
+        function setClanSelect(clan) {
+            const sel = document.getElementById('v5Clan');
+            sel.querySelectorAll('option[data-extra]').forEach(o => o.remove());
+            if (![...sel.options].some(o => o.value === clan)) {
+                const o = new Option(clan + ' (dotychczasowy wpis)', clan);
+                o.dataset.extra = '1';
+                sel.add(o);
+            }
+            sel.value = clan;
+        }
         function getClanIcon(clan) {
             const map = {
                 'Ventrue': 'fa-crown text-gold-400',
@@ -2153,10 +2508,74 @@
                 'Lasombra': 'fa-moon text-indigo-400',
                 'Banu Haqim': 'fa-khanda text-rose-400',
                 'The Ministry': 'fa-staff-snake text-amber-400',
-                'Śmiertelnik / Łowca': 'fa-crosshairs text-amber-300'
+                'Ghul': 'fa-hand-holding-droplet text-rose-300',
+                'Wilkołak': 'fa-dog text-lime-400',
+                'Łowca': 'fa-crosshairs text-amber-300',
+                'Śmiertelnik': 'fa-user text-gray-300',
+                'Śmiertelnik / Łowca': 'fa-crosshairs text-amber-300' // stary, zbiorczy wpis
             };
             return map[clan] || 'fa-droplet text-crimson-500';
         }
+
+        // =================================================================
+        // ATRYBUTY W 3 KOLUMNACH + POZIOM ZAGROŻENIA (widok gracza)
+        // =================================================================
+        const ATTR_GROUPS = [
+            { title: 'Fizyczne',  color: '#ef4444', items: [['strength', 'Siła'], ['dexterity', 'Zręczność'], ['stamina', 'Wytrzymałość']] },
+            { title: 'Społeczne', color: '#d4af37', items: [['charisma', 'Charyzma'], ['manipulation', 'Manipulacja'], ['composure', 'Opanowanie']] },
+            { title: 'Umysłowe',  color: '#38bdf8', items: [['intelligence', 'Inteligencja'], ['wits', 'Spryt'], ['resolve', 'Determinacja']] }
+        ];
+        function attrColumnsHTML(a) {
+            return `<div class="grid grid-cols-3 gap-2 mb-3">` + ATTR_GROUPS.map(g => {
+                const sum = g.items.reduce((t, [k]) => t + (a[k] || 0), 0);
+                return `<div class="attr-col" style="--ac:${g.color}">
+                    <div class="attr-col-head font-header"><span>${g.title}</span><b>${sum}</b></div>
+                    ${g.items.map(([k, label]) => {
+                        const v = a[k] || 0;
+                        return `<div class="attr-row" title="${label}: ${v}/5">
+                            <div class="attr-line"><span>${label}</span><b class="font-header">${v}</b></div>
+                            <div class="attr-bars">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= v ? 'on' : ''}"></i>`).join('')}</div>
+                        </div>`;
+                    }).join('')}
+                </div>`;
+            }).join('') + `</div>`;
+        }
+
+        const THREAT_LEVELS = [
+            { label: 'Niewielkie',     color: '#34d399', hint: 'Raczej nie stanowi wyzwania w otwartej konfrontacji.' },
+            { label: 'Umiarkowane',    color: '#facc15', hint: 'Potrafi być groźny, ale da się go pokonać.' },
+            { label: 'Wysokie',        color: '#fb923c', hint: 'Niebezpieczny przeciwnik – nie warto go lekceważyć.' },
+            { label: 'Bardzo wysokie', color: '#ef4444', hint: 'Potężny. Otwarta walka to bardzo ryzykowny pomysł.' },
+            { label: 'Śmiertelne',     color: '#b91c1c', hint: 'Wszystko wskazuje, że lepiej nie stawać mu na drodze.' }
+        ];
+        // Suma wszystkich kropek: atrybuty + umiejętności + dyscypliny
+        function getPowerScore(c) {
+            const attrs = c.attributes ? Object.values(c.attributes).reduce((t, v) => t + (v || 0), 0) : 18;
+            const skills = getCharSkills(c).reduce((t, sk) => t + (sk.level || 0), 0);
+            const discs = (c.disciplines || []).reduce((t, d) => t + (d.level || 0), 0);
+            return attrs + skills + discs;
+        }
+        // Poziom 1–5. Wersja dla graczy ma go policzonego z góry (threatLevel), bo nie dostaje już statystyk.
+        function getThreatLevel(c) {
+            if (typeof c.threatLevel === 'number') return Math.max(1, Math.min(5, c.threatLevel));
+            const sc = getPowerScore(c);
+            return 1 + (sc >= 38) + (sc >= 52) + (sc >= 62) + (sc >= 70);
+        }
+        function threatBlockHTML(c) {
+            const lvl = getThreatLevel(c);
+            const t = THREAT_LEVELS[lvl - 1];
+            return `<div class="bg-obsidian/85 rounded-xl p-3 mb-3" style="border:1px solid ${t.color}55; --tc:${t.color}">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="font-header text-[10px] uppercase tracking-wider text-parchment/60 flex items-center gap-1.5"><i class="fa-solid fa-skull" style="color:${t.color}"></i> Szacowane zagrożenie</span>
+                    <strong class="font-header text-xs uppercase tracking-wide" style="color:${t.color}">${t.label}</strong>
+                </div>
+                <div class="threat-bars">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('')}</div>
+                <p class="text-[11px] text-parchment/60 italic mt-2 leading-snug">${t.hint}</p>
+            </div>`;
+        }
+        function isPlayerView() { return PLAYER_BUILD || currentCampaignMode === 'player'; }
+        // W widoku gracza statystyki poznanych postaci (NPC) są ukryte. Koteria Graczy zachowuje pełne karty.
+        function hidesStatsFor(c) { return isPlayerView() && c.faction !== 'Koteria Graczy'; }
 
         function renderDotsReadonly(val, max = 5) {
             let html = '';
@@ -2173,14 +2592,20 @@
         const FACTIONS = [
             { key: 'Koteria Graczy',   label: 'Koteria Graczy',   icon: 'fa-users',      sub: 'Bohaterowie Graczy',          hex: '#c4b5fd' },
             { key: 'Camarilla',        label: 'Camarilla',        icon: 'fa-landmark',   sub: 'Dwór Księcia i Starszyzna',   hex: '#fde68a' },
+            { key: 'Przynależni Camarilli', label: 'Przynależni Camarilli', icon: 'fa-link', sub: 'Ghule, słudzy i klienci Dworu', hex: '#d6b88a' },
+            { key: 'Zakon Alamutu',    label: 'Zakon Alamutu (Banu Haqim)', icon: 'fa-khanda', sub: 'Sędziowie Krwi i łowcy Diablerii', hex: '#fb923c' },
             { key: 'Anarchowie',       label: 'Anarchowie',       icon: 'fa-fire',       sub: 'Wolny Stan Leith',            hex: '#f87171' },
+            { key: 'Sabat',            label: 'Sabat',            icon: 'fa-skull-crossbones', sub: 'Miecz Kaina', hex: '#d946ef' },
             { key: 'Niezależni',       label: 'Niezależni',       icon: 'fa-skull',      sub: 'Hecata i inni poza sektami',  hex: '#5eead4' },
+            { key: 'Lupini',           label: 'Lupini',           icon: 'fa-dog',        sub: 'Wataha z Arthur\'s Seat',     hex: '#a3e635' },
+            { key: 'Plemię Wrzosowisk', label: 'Plemię Wrzosowisk (Gangrele)', icon: 'fa-paw', sub: 'Gangrele spoza miasta', hex: '#34d399' },
+            { key: 'Wygnańcy z Glasgow', label: 'Wygnańcy z Glasgow', icon: 'fa-chess-king', sub: 'Dwór wygnanego Księcia', hex: '#60a5fa' },
             { key: 'Druga Inkwizycja', label: 'Druga Inkwizycja', icon: 'fa-crosshairs', sub: 'Łowcy i śmiertelni wrogowie', hex: '#fcd34d' }
         ];
         const collapsedFactions = {};
 
         function getAllFactions() {
-            return [...FACTIONS, ...((masterData.customFactions || []).map(f => ({ key: f.name, label: f.name, icon: 'fa-flag', sub: 'Własna frakcja', hex: f.color || '#9ca3af', custom: true })))];
+            return [...FACTIONS, ...((masterData.customFactions || []).map(f => ({ key: f.name, label: f.name, icon: 'fa-flag', sub: 'Pod Kontrolą Camarilli', hex: f.color || '#9ca3af', custom: true })))];
         }
         function getFactionMeta(key) {
             return getAllFactions().find(f => f.key === key) || { key, label: key || 'Bez frakcji', icon: 'fa-droplet', sub: 'Pozostałe', hex: '#dedad2' };
@@ -2256,24 +2681,99 @@
             return list.map(s => `${s.name} ${'•'.repeat(s.level)}${s.spec ? ` (${s.spec})` : ''}`.replace(/\s+/g, ' ').trim()).join(', ');
         }
 
+        // Lista 27 umiejętności V5 (3 kolumny po 9)
+        const SKILL_GROUPS = [
+            { title: 'Fizyczne',  color: 'text-crimson-400', items: ['Broń biała', 'Kradzież', 'Krycie się', 'Prowadzenie pojazdów', 'Rzemiosło', 'Strzelanie', 'Sztuka przetrwania', 'Walka wręcz', 'Wysportowanie'] },
+            { title: 'Społeczne', color: 'text-gold-400',    items: ['Cwaniactwo', 'Etykieta', 'Intuicja', 'Perswazja', 'Przebiegłość', 'Rozumienie zwierząt', 'Występy publiczne', 'Zastraszanie', 'Zdolności przywódcze'] },
+            { title: 'Umysłowe',  color: 'text-sky-400',     items: ['Finanse', 'Medycyna', 'Nauka', 'Okultyzm', 'Polityka', 'Spostrzegawczość', 'Śledztwo', 'Technika', 'Wykształcenie'] }
+        ];
+        const ALL_SKILL_NAMES = SKILL_GROUPS.flatMap(g => g.items);
+        // Stare nazwy wpisywane ręcznie -> nazwy z listy
+        const SKILL_ALIASES = {
+            'skradanie': 'Krycie się', 'przywództwo': 'Zdolności przywódcze', 'broń palna': 'Strzelanie',
+            'przetrwanie': 'Sztuka przetrwania', 'technologia': 'Technika', 'wgląd': 'Intuicja',
+            'medycyna/anatomia': 'Medycyna', 'atletyka': 'Wysportowanie', 'prowadzenie': 'Prowadzenie pojazdów',
+            'wiedza akademicka': 'Wykształcenie', 'subterfuge': 'Przebiegłość'
+        };
+        function canonicalSkillName(name) {
+            const k = (name || '').trim().toLowerCase();
+            if (!k) return null;
+            return ALL_SKILL_NAMES.find(n => n.toLowerCase() === k) || SKILL_ALIASES[k] || null;
+        }
+        // Dopasowuje nazwy do listy i scala duplikaty (zostaje wyższy poziom). Nieznane nazwy zostają jako własne.
+        function normalizeSkills(list) {
+            const out = [];
+            list.forEach(sk => {
+                const canon = canonicalSkillName(sk.name);
+                const existing = canon && out.find(o => o.name === canon);
+                if (existing) {
+                    existing.level = Math.max(existing.level, sk.level || 0);
+                    if (sk.spec && !existing.spec.includes(sk.spec)) existing.spec = existing.spec ? existing.spec + '; ' + sk.spec : sk.spec;
+                } else {
+                    out.push({ name: canon || sk.name, level: sk.level || 0, spec: sk.spec || '' });
+                }
+            });
+            return out;
+        }
+
         function renderModalSkills() {
+            const skills = modalTempChar.skills || (modalTempChar.skills = []);
+            let n = 0;
+            document.getElementById('v5SkillGrid').innerHTML = SKILL_GROUPS.map(g => `
+                <div class="space-y-2">
+                    <div class="text-xs font-header uppercase ${g.color} text-center mb-2">${g.title}</div>
+                    ${g.items.map(name => {
+                        const idx = n++;
+                        const sk = skills.find(x => x.name === name);
+                        const lvl = sk ? sk.level : 0;
+                        return `<div class="bg-crypt/60 px-3 py-1.5 rounded">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="${lvl ? 'text-gold-300 font-semibold' : ''}">${name}</span>
+                                <div class="flex gap-1 shrink-0">${[1, 2, 3, 4, 5].map(l => `<span onclick="setSkillLevel(${idx}, ${l})" class="v5-dot skill ${l <= lvl ? 'filled' : ''}" title="${name}: ${l}"></span>`).join('')}</div>
+                            </div>
+                            ${lvl ? `<input type="text" value="${esc(sk.spec)}" oninput="setSkillSpec(${idx}, this.value)" placeholder="Specjalizacja (opcjonalnie)" class="w-full mt-1 bg-obsidian/70 border border-white/10 rounded px-2 py-0.5 text-[10px] text-parchment/80">` : ''}
+                        </div>`;
+                    }).join('')}
+                </div>`).join('');
+
+            // Umiejętności spoza listy (własne)
             const box = document.getElementById('v5SkillsList');
-            const list = modalTempChar.skills || (modalTempChar.skills = []);
-            if (list.length === 0) {
-                box.innerHTML = `<div class="text-xs text-parchment/50 italic">Brak umiejętności. Kliknij „+ Dodaj Umiejętność”.</div>`;
+            const custom = skills.map((sk, i) => ({ sk, i })).filter(x => !ALL_SKILL_NAMES.includes(x.sk.name));
+            if (!custom.length) {
+                box.innerHTML = `<div class="text-xs text-parchment/50 italic">Brak. Użyj „+ Dodaj Własną”, jeśli potrzebujesz umiejętności spoza powyższej listy.</div>`;
                 return;
             }
-            box.innerHTML = list.map((sk, i) => `
+            box.innerHTML = custom.map(({ sk, i }) => `
                 <div class="bg-crypt/60 border border-white/10 rounded-lg p-2 space-y-1.5">
                     <div class="flex items-center gap-2">
-                        <input type="text" list="v5SkillSuggestions" value="${esc(sk.name)}" oninput="modalTempChar.skills[${i}].name = this.value" placeholder="Umiejętność (np. Skradanie)" class="flex-1 min-w-0 bg-obsidian border border-white/15 rounded px-2.5 py-1 text-xs text-gold-300 font-semibold">
+                        <input type="text" value="${esc(sk.name)}" oninput="modalTempChar.skills[${i}].name = this.value" onchange="normalizeModalSkillNames()" placeholder="Nazwa umiejętności" class="flex-1 min-w-0 bg-obsidian border border-white/15 rounded px-2.5 py-1 text-xs text-gold-300 font-semibold">
                         <div class="flex gap-1 shrink-0">
-                            ${[1,2,3,4,5].map(l => `<button type="button" onclick="setModalSkillLevel(${i}, ${l})" title="Poziom ${l}" class="w-3.5 h-3.5 rounded-full border ${l <= sk.level ? 'bg-gold-400 border-gold-300 shadow-[0_0_5px_#d4af37]' : 'bg-obsidian border-white/25 hover:border-gold-400'}"></button>`).join('')}
+                            ${[1, 2, 3, 4, 5].map(l => `<span onclick="setModalSkillLevel(${i}, ${l})" class="v5-dot skill ${l <= sk.level ? 'filled' : ''}" title="Poziom ${l}"></span>`).join('')}
                         </div>
                         <button type="button" onclick="removeModalSkill(${i})" title="Usuń umiejętność" class="text-crimson-400 hover:text-white text-xs shrink-0"><i class="fa-solid fa-trash"></i></button>
                     </div>
                     <input type="text" value="${esc(sk.spec)}" oninput="modalTempChar.skills[${i}].spec = this.value" placeholder="Specjalizacja (opcjonalnie)" class="w-full bg-obsidian/70 border border-white/10 rounded px-2.5 py-1 text-[11px] text-parchment/80">
                 </div>`).join('');
+        }
+        // Kliknięcie kropki w siatce: ten sam poziom drugi raz = poziom niżej, 0 = brak umiejętności
+        function setSkillLevel(nameIdx, lvl) {
+            const name = ALL_SKILL_NAMES[nameIdx];
+            const skills = modalTempChar.skills;
+            const i = skills.findIndex(s => s.name === name);
+            const cur = i >= 0 ? skills[i].level : 0;
+            const next = cur === lvl ? lvl - 1 : lvl;
+            if (next <= 0) { if (i >= 0) skills.splice(i, 1); }
+            else if (i >= 0) skills[i].level = next;
+            else skills.push({ name, level: next, spec: '' });
+            renderModalSkills();
+        }
+        function setSkillSpec(nameIdx, val) {
+            const sk = modalTempChar.skills.find(s => s.name === ALL_SKILL_NAMES[nameIdx]);
+            if (sk) sk.spec = val;
+        }
+        function normalizeModalSkillNames() {
+            modalTempChar.skills = normalizeSkills(modalTempChar.skills);
+            renderModalSkills();
         }
         function setModalSkillLevel(i, lvl) {
             const sk = modalTempChar.skills[i];
@@ -2283,8 +2783,8 @@
         function addModalSkill() {
             modalTempChar.skills.push({ name: '', level: 1, spec: '' });
             renderModalSkills();
-            const inputs = document.querySelectorAll('#v5SkillsList input[list]');
-            if (inputs.length) inputs[inputs.length - 1].focus();
+            const inputs = document.querySelectorAll('#v5SkillsList input[type="text"]');
+            for (let k = inputs.length - 1; k >= 0; k--) { if (!inputs[k].value && inputs[k].placeholder === 'Nazwa umiejętności') { inputs[k].focus(); break; } }
         }
         function removeModalSkill(i) {
             modalTempChar.skills.splice(i, 1);
@@ -2414,6 +2914,93 @@
             modalTempChar.avatar = url;
             renderModalAvatar();
         }
+        // =================================================================
+        // KOLEJNOŚĆ KART POSTACI: przeciąganie za uchwyt lub strzałki
+        // Kolejność = kolejność postaci w masterData.characters.list (zapisuje się i trafia do wersji dla graczy).
+        // Karty zmieniają miejsce tylko w obrębie swojej frakcji.
+        // =================================================================
+        let dragCharIdx = null;
+        const CHAR_DRAG_TYPE = 'application/x-char-index';
+
+        function moveCharacterTo(from, to, before) {
+            const list = masterData.characters.list;
+            if (from === to || !list[from] || !list[to]) return;
+            const [item] = list.splice(from, 1);
+            const target = to > from ? to - 1 : to;
+            list.splice(before ? target : target + 1, 0, item);
+            saveMasterData('Zmieniono kolejność kart');
+            renderCharacters();
+        }
+        // Strzałki: zamiana z sąsiadem z tej samej frakcji (działa też na telefonie)
+        function moveCharacter(idx, dir) {
+            if (PLAYER_BUILD) return;
+            const list = masterData.characters.list;
+            const fac = list[idx].faction;
+            let j = idx + dir;
+            while (j >= 0 && j < list.length && list[j].faction !== fac) j += dir;
+            if (j < 0 || j >= list.length) return;
+            [list[idx], list[j]] = [list[j], list[idx]];
+            saveMasterData('Zmieniono kolejność kart');
+            renderCharacters();
+        }
+        function charDragStart(e, idx) {
+            if (PLAYER_BUILD || !isEditMode) { e.preventDefault(); return; }
+            dragCharIdx = idx;
+            const card = e.target.closest('article');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData(CHAR_DRAG_TYPE, String(idx));
+            if (card) {
+                const r = card.getBoundingClientRect();
+                e.dataTransfer.setDragImage(card, Math.min(e.clientX - r.left, 260), Math.min(e.clientY - r.top, 60));
+                setTimeout(() => card.classList.add('char-dragging'), 0);
+            }
+        }
+        function charDropSide(e, card) {
+            const r = card.getBoundingClientRect();
+            const horizontal = window.innerWidth >= 768; // od tej szerokości karty leżą w kilku kolumnach
+            const before = horizontal ? e.clientX < r.left + r.width / 2 : e.clientY < r.top + r.height / 2;
+            return { before, cls: horizontal ? (before ? 'drop-l' : 'drop-r') : (before ? 'drop-t' : 'drop-b') };
+        }
+        function clearCharDropMarks() {
+            document.querySelectorAll('.drop-l, .drop-r, .drop-t, .drop-b').forEach(el => el.classList.remove('drop-l', 'drop-r', 'drop-t', 'drop-b'));
+        }
+        function charDragOver(e, idx) {
+            if (dragCharIdx === null || idx === dragCharIdx) return;
+            const list = masterData.characters.list;
+            if (list[idx].faction !== list[dragCharIdx].faction) return; // inna frakcja: brak upuszczania
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const card = e.currentTarget;
+            const { cls } = charDropSide(e, card);
+            if (!card.classList.contains(cls)) { clearCharDropMarks(); card.classList.add(cls); }
+        }
+        function charDragLeave(e) {
+            if (!e.currentTarget.contains(e.relatedTarget)) {
+                e.currentTarget.classList.remove('drop-l', 'drop-r', 'drop-t', 'drop-b');
+            }
+        }
+        function charDrop(e, idx) {
+            if (dragCharIdx === null) return;
+            e.preventDefault();
+            const from = dragCharIdx;
+            const { before } = charDropSide(e, e.currentTarget);
+            charDragEnd();
+            const list = masterData.characters.list;
+            if (list[idx] && list[from] && list[idx].faction === list[from].faction) moveCharacterTo(from, idx, before);
+        }
+        function charDragEnd() {
+            dragCharIdx = null;
+            clearCharDropMarks();
+            document.querySelectorAll('.char-dragging').forEach(el => el.classList.remove('char-dragging'));
+        }
+
+        function toggleCharDead(idx) {
+            if (PLAYER_BUILD) return;
+            const c = masterData.characters.list[idx];
+            c.dead = !c.dead;
+            saveMasterData(c.dead ? `${c.name} nie żyje.` : `${c.name} wraca do żywych.`);
+            renderCharacters();
+        }
         function toggleCharReveal(idx) {
             const c = masterData.characters.list[idx];
             c.revealed = !c.revealed;
@@ -2436,10 +3023,15 @@
             const all = data.characters.list;
             const pcs = all.filter(c => c.faction === 'Koteria Graczy');
             const npcs = all.filter(c => c.faction !== 'Koteria Graczy' && c.revealed);
-            npcs.forEach(c => ['ambition', 'desire', 'merits', 'sire'].forEach(k => delete c[k]));
+            npcs.forEach(c => {
+                c.threatLevel = getThreatLevel(c); // liczone zanim usuniemy statystyki
+                ['ambition', 'desire', 'merits', 'sire', 'attributes', 'skills', 'skillsText', 'disciplines',
+                 'hunger', 'bloodPotency', 'humanity', 'healthMax', 'healthStates', 'willpowerMax', 'willpowerStates',
+                 'generation', 'predator'].forEach(k => delete c[k]);
+            });
             data.characters.list = [...pcs, ...npcs];
             data.characters.list.forEach(c => delete c.revealed);
-            data.characters.intro = 'Wasza Koteria oraz Spokrewnieni, których już poznaliście. Kliknij kulkę przy postaci, aby zobaczyć jej portret.';
+            data.characters.intro = 'Wasza Koteria oraz Spokrewnieni, których już poznaliście. Kliknij kulkę przy postaci, aby zobaczyć jej portret. Siłę poznanych postaci możecie ocenić tylko z grubsza – pokazuje to wskaźnik zagrożenia.';
             data.acts.intro = 'Główna oś fabularna kroniki – Akty, sceny i tropy, które macie do dyspozycji.';
             if (data.domains) data.domains.intro = 'Mapa Edynburga i znane wam domeny.';
             delete data.lore; delete data.journal;
@@ -2512,8 +3104,9 @@
                 .map((c, origIdx) => ({ ...c, origIdx }))
                 .filter(c => {
                     const matchFac = facFilter === 'ALL' || c.faction === facFilter;
-                    const discStr = (c.disciplines || []).map(d => d.name + ' ' + d.powers).join(' ').toLowerCase();
-                    const skillStr = getCharSkills(c).map(sk => sk.name + ' ' + sk.spec).join(' ').toLowerCase();
+                    const hide = hidesStatsFor(c);
+                    const discStr = hide ? '' : (c.disciplines || []).map(d => d.name + ' ' + d.powers).join(' ').toLowerCase();
+                    const skillStr = hide ? '' : getCharSkills(c).map(sk => sk.name + ' ' + sk.spec).join(' ').toLowerCase();
                     const matchSearch = !query ||
                         c.name.toLowerCase().includes(query) ||
                         c.role.toLowerCase().includes(query) ||
@@ -2534,9 +3127,10 @@
             const renderCharCard = c => {
                 const idx = c.origIdx;
                 const isPC = c.faction === 'Koteria Graczy';
+                const hideStats = hidesStatsFor(c);
                 const badgeStyle = isPC
                     ? 'bg-purple-950/90 text-purple-200 border-purple-400/50'
-                    : (c.faction === 'Anarchowie' ? 'bg-red-950/90 text-red-300 border-red-500/40' : 'bg-obsidian text-gold-300 border-gold-500/40');
+                    : (c.faction === 'Anarchowie' ? 'bg-red-950/90 text-red-300 border-red-500/40' : (c.faction === 'Sabat' ? 'bg-fuchsia-950/90 text-fuchsia-300 border-fuchsia-500/40' : (c.faction === 'Lupini' ? 'bg-lime-950/90 text-lime-300 border-lime-500/40' : (c.faction === 'Zakon Alamutu' ? 'bg-orange-950/90 text-orange-300 border-orange-500/40' : 'bg-obsidian text-gold-300 border-gold-500/40'))));
 
                 // Pasek Głodu na karcie (klikalny!)
                 let hungerDots = '';
@@ -2549,7 +3143,12 @@
                 const a = c.attributes || { strength:2, dexterity:2, stamina:2, charisma:2, manipulation:2, composure:2, intelligence:2, wits:2, resolve:2 };
 
                 return `
-                    <article class="gothic-card ornament-corners rounded-2xl p-5 flex flex-col justify-between ${isPC ? 'ring-1 ring-purple-500/40' : (c.revealed ? 'ring-1 ring-emerald-500/40' : 'ring-1 ring-white/10 ring-dashed opacity-85')}">
+                    <article ondragover="charDragOver(event, ${idx})" ondragleave="charDragLeave(event)" ondrop="charDrop(event, ${idx})" class="gothic-card ornament-corners rounded-2xl p-5 flex flex-col justify-between ${c.dead ? 'char-dead' : ''} ${isPC ? 'ring-1 ring-purple-500/40' : (c.revealed ? 'ring-1 ring-emerald-500/40' : 'ring-1 ring-white/10 ring-dashed opacity-85')}">
+                        <div class="card-mover edit-only-btn">
+                            <button type="button" onclick="moveCharacter(${idx}, -1)" title="Przesuń wcześniej" aria-label="Przesuń kartę wcześniej"><i class="fa-solid fa-chevron-left"></i></button>
+                            <span class="card-grip" draggable="true" ondragstart="charDragStart(event, ${idx})" ondragend="charDragEnd()" title="Przeciągnij, aby zmienić kolejność kart" aria-label="Przeciągnij kartę"><i class="fa-solid fa-grip"></i></span>
+                            <button type="button" onclick="moveCharacter(${idx}, 1)" title="Przesuń później" aria-label="Przesuń kartę później"><i class="fa-solid fa-chevron-right"></i></button>
+                        </div>
                         <div>
                             <!-- Górny pasek: Klan, Frakcja, Przycisk Karty V5 -->
                             <div class="flex items-center justify-between gap-2 mb-3">
@@ -2560,6 +3159,7 @@
                                     <span class="text-[10px] font-header uppercase tracking-wider px-2 py-0.5 rounded-md border ${badgeStyle}">
                                         ${c.faction}
                                     </span>
+                                    ${c.dead ? '<span class="text-[10px] font-header uppercase tracking-wider px-2 py-0.5 rounded-md border bg-black/70 text-gray-200 border-gray-400/50"><i class="fa-solid fa-skull mr-1"></i>Nie żyje</span>' : ''}
                                 </div>
                                 <button onclick="openCharacterModal(${idx})" class="px-2.5 py-1 rounded-lg bg-gold-500/20 hover:bg-gold-500/35 text-gold-300 border border-gold-400/50 text-[11px] font-header font-bold uppercase tracking-wider transition flex items-center gap-1 shadow">
                                     <i class="fa-solid fa-Sliders"></i> Karta V5 / Edytuj
@@ -2570,11 +3170,12 @@
                             <div class="flex items-center gap-3 mb-3">
                                 ${avatarOrbHTML(c, idx)}
                                 <div class="min-w-0 flex-1">
-                                    <h3 onblur="updateCharInline(${idx}, 'name', this.innerText)" class="dyn-editable font-serif text-2xl font-bold text-white leading-tight">${c.name}</h3>
+                                    <h3 onblur="updateCharInline(${idx}, 'name', this.innerText)" class="dyn-editable font-serif text-2xl font-bold text-white leading-tight ${c.dead ? 'line-through decoration-white/40' : ''}">${c.name}</h3>
                                     <p onblur="updateCharInline(${idx}, 'role', this.innerText)" class="dyn-editable text-xs font-header uppercase tracking-wider text-crimson-400 font-semibold mt-0.5">${c.role}</p>
                                 </div>
                             </div>
 
+                            ${hideStats ? (c.dead ? '' : threatBlockHTML(c)) : `
                             <!-- Pasek statystyk V5: Głód, Moc Krwi, Człowieczeństwo, Pokolenie -->
                             <div class="bg-obsidian/85 border border-crimson-950 rounded-xl p-3 mb-3 space-y-2 text-xs">
                                 <div class="flex items-center justify-between">
@@ -2597,12 +3198,8 @@
                                 </div>
                             </div>
 
-                            <!-- Mini podgląd Atrybutów V5 -->
-                            <div class="grid grid-cols-3 gap-1.5 text-[10px] bg-crypt/50 p-2 rounded-lg border border-white/5 mb-3 text-center">
-                                <div><span class="text-crimson-400 font-header block">FIZ</span> Sił ${a.strength} • Zrę ${a.dexterity} • Wyt ${a.stamina}</div>
-                                <div><span class="text-gold-400 font-header block">SPOŁ</span> Cha ${a.charisma} • Man ${a.manipulation} • Opa ${a.composure}</div>
-                                <div><span class="text-sky-400 font-header block">UMY</span> Int ${a.intelligence} • Spr ${a.wits} • Det ${a.resolve}</div>
-                            </div>
+                            <!-- Atrybuty V5: 3 kolumny po 3 -->
+                            ${attrColumnsHTML(a)}
 
                             <!-- Dyscypliny V5 na karcie -->
                             <div class="mb-3 space-y-1">
@@ -2616,6 +3213,7 @@
 
                             <!-- Umiejętności -->
                             ${getCharSkills(c).length ? `<div class="mb-3 flex flex-wrap gap-1">${getCharSkills(c).map(sk => `<span title="${esc(sk.spec || sk.name)}" class="text-[10px] px-2 py-0.5 rounded-md bg-gold-500/10 border border-gold-500/25 text-parchment/90">${esc(sk.name)} <span class="text-gold-400">${'•'.repeat(sk.level)}</span>${sk.spec ? ` <span class="text-parchment/50 italic">(${esc(sk.spec)})</span>` : ''}</span>`).join('')}</div>` : ''}
+                            `}
 
                             <!-- Publiczna Maska -->
                             <p onblur="updateCharInline(${idx}, 'mask', this.innerText)" class="dyn-editable text-xs text-parchment/85 leading-relaxed mb-3">${c.mask}</p>
@@ -2634,10 +3232,13 @@
                             <div class="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
                                 <span class="text-[11px] text-parchment/60 truncate max-w-[170px]" title="${c.domain}"><i class="fa-solid fa-location-dot text-crimson-500 mr-1"></i>${c.domain}</span>
                                 <div class="flex items-center gap-2">
+                                    <button onclick="toggleCharDead(${idx})" class="gm-only text-[11px] font-header uppercase flex items-center gap-1 px-2 py-0.5 rounded-md border ${c.dead ? 'text-gray-200 border-gray-400/60 bg-black/50' : 'text-parchment/60 border-white/15 hover:text-white'}" title="${c.dead ? 'Postać nie żyje – kliknij, aby ją przywrócić' : 'Zaznacz, że postać nie żyje (karta zostanie wyszarzona)'}"><i class="fa-solid fa-skull"></i> ${c.dead ? 'Nie żyje' : 'Żyje'}</button>
                                     ${isPC ? '' : `<button onclick="toggleCharReveal(${idx})" class="gm-only text-[11px] font-header uppercase flex items-center gap-1 px-2 py-0.5 rounded-md border ${c.revealed ? 'text-emerald-300 border-emerald-500/50 bg-emerald-900/30' : 'text-parchment/60 border-white/15 hover:text-white'}" title="${c.revealed ? 'Gracze znają tę postać – kliknij, aby ukryć' : 'Ukryta przed graczami – kliknij, aby ujawnić w wersji dla graczy'}"><i class="fa-solid ${c.revealed ? 'fa-eye' : 'fa-eye-slash'}"></i> ${c.revealed ? 'Znana graczom' : 'Ukryta'}</button>`}
+                                    ${hideStats ? '' : `
                                     <button onclick="sendCharToDiceRoller(${idx})" class="text-[11px] font-header uppercase text-crimson-400 hover:text-white flex items-center gap-1" title="Ustaw Głód tej postaci w symulatorze kości V5">
                                         <i class="fa-solid fa-dice-d20"></i> Rzuć V5
                                     </button>
+                                    `}
                                 </div>
                             </div>
                         </div>
@@ -2647,7 +3248,7 @@
 
             const groups = {};
             filtered.forEach(c => { (groups[c.faction] = groups[c.faction] || []).push(c); });
-            const order = [...getAllFactions().map(f => f.key), ...Object.keys(groups).filter(k => !FACTIONS.some(f => f.key === k))];
+            const order = [...new Set([...getAllFactions().map(f => f.key), ...Object.keys(groups)])];
 
             grid.innerHTML = order.filter(k => groups[k]).map(k => {
                 const meta = getFactionMeta(k);
@@ -2738,7 +3339,7 @@
                     modalTempChar.attributes = { strength: 2, dexterity: 2, stamina: 2, charisma: 2, manipulation: 2, composure: 2, intelligence: 2, wits: 2, resolve: 2 };
                 }
                 if (!modalTempChar.disciplines) modalTempChar.disciplines = [];
-                modalTempChar.skills = getCharSkills(modalTempChar);
+                modalTempChar.skills = normalizeSkills(getCharSkills(modalTempChar));
                 if (!modalTempChar.healthMax) modalTempChar.healthMax = 6;
                 if (!modalTempChar.willpowerMax) modalTempChar.willpowerMax = 6;
                 if (!modalTempChar.healthStates) modalTempChar.healthStates = new Array(modalTempChar.healthMax).fill(0);
@@ -2751,7 +3352,7 @@
             // Wypełnienie pól tekstowych
             document.getElementById('v5Name').value = modalTempChar.name || '';
             document.getElementById('v5Role').value = modalTempChar.role || '';
-            document.getElementById('v5Clan').value = modalTempChar.clan || 'Ventrue';
+            setClanSelect(modalTempChar.clan || 'Ventrue');
             document.getElementById('v5Faction').value = modalTempChar.faction || 'Koteria Graczy';
             document.getElementById('v5Generation').value = modalTempChar.generation || '11. Pokolenie';
             document.getElementById('v5Sire').value = modalTempChar.sire || '';
@@ -2915,7 +3516,7 @@
             modalTempChar.sire = document.getElementById('v5Sire').value.trim();
             modalTempChar.predator = document.getElementById('v5Predator').value;
             modalTempChar.domain = document.getElementById('v5Domain').value.trim() || 'Edynburg';
-            modalTempChar.skills = (modalTempChar.skills || []).filter(sk => sk.name && sk.name.trim()).map(sk => ({ name: sk.name.trim(), level: sk.level, spec: (sk.spec || '').trim() }));
+            modalTempChar.skills = (modalTempChar.skills || []).filter(sk => sk.name && sk.name.trim() && sk.level > 0).map(sk => ({ name: sk.name.trim(), level: sk.level, spec: (sk.spec || '').trim() }));
             modalTempChar.skillsText = serializeSkills(modalTempChar.skills);
             modalTempChar.ambition = document.getElementById('v5Ambition').value.trim();
             modalTempChar.desire = document.getElementById('v5Desire').value.trim();
@@ -3064,6 +3665,7 @@
         }
 
         function updateDomainField(idx, field, val) {
+            if (PLAYER_BUILD) return;
             masterData.domains.list[idx][field] = val.trim();
             saveMasterData();
         }
@@ -3080,6 +3682,47 @@
 
         function ensureDataShape() {
             if (!masterData.customFactions) masterData.customFactions = [];
+            // Sabat jest teraz wbudowaną frakcją – usuń ewentualny duplikat własnej frakcji o tej nazwie
+            masterData.customFactions = masterData.customFactions.filter(f => !['sabat', 'lupini', 'przynależni camarilli', 'zakon alamutu', 'plemię wrzosowisk', 'wygnańcy z glasgow'].includes((f.name || '').trim().toLowerCase()));
+            // Jednorazowa migracja: dodaj kartę Sabatu do zapisanych już danych (nie wraca po usunięciu)
+            if (masterData.lore && Array.isArray(masterData.lore.factions) && !masterData._sabbatFactionAdded) {
+                if (!masterData.lore.factions.some(f => /sabat/i.test(f.name || ''))) {
+                    const def = defaultMasterData.lore.factions.find(f => f.id === 'sabbat');
+                    if (def) {
+                        const at = masterData.lore.factions.findIndex(f => /hecata/i.test(f.name || ''));
+                        const copy = JSON.parse(JSON.stringify(def));
+                        if (at >= 0) masterData.lore.factions.splice(at, 0, copy); else masterData.lore.factions.push(copy);
+                    }
+                }
+                masterData._sabbatFactionAdded = true;
+                saveMasterData();
+            }
+            // Jednorazowa migracja: dodaj karty Przynależnych Camarilli, Zakonu Alamutu i Lupinów do zapisanych danych
+            if (masterData.lore && Array.isArray(masterData.lore.factions) && !masterData._factionsV2Added) {
+                ['camarilla-affiliates', 'banu-haqim', 'lupini'].forEach(id => {
+                    if (masterData.lore.factions.some(f => f.id === id)) return;
+                    const def = defaultMasterData.lore.factions.find(f => f.id === id);
+                    if (!def) return;
+                    const copy = JSON.parse(JSON.stringify(def));
+                    const at = masterData.lore.factions.findIndex(f => /koteria graczy/i.test(f.name || ''));
+                    if (at >= 0) masterData.lore.factions.splice(at, 0, copy); else masterData.lore.factions.push(copy);
+                });
+                masterData._factionsV2Added = true;
+                saveMasterData();
+            }
+            // Jednorazowa migracja: Plemię Wrzosowisk i Wygnańcy z Glasgow
+            if (masterData.lore && Array.isArray(masterData.lore.factions) && !masterData._factionsV3Added) {
+                ['gangrel-tribe', 'glasgow-exiles'].forEach(id => {
+                    if (masterData.lore.factions.some(f => f.id === id)) return;
+                    const def = defaultMasterData.lore.factions.find(f => f.id === id);
+                    if (!def) return;
+                    const copy = JSON.parse(JSON.stringify(def));
+                    const at = masterData.lore.factions.findIndex(f => /koteria graczy/i.test(f.name || ''));
+                    if (at >= 0) masterData.lore.factions.splice(at, 0, copy); else masterData.lore.factions.push(copy);
+                });
+                masterData._factionsV3Added = true;
+                saveMasterData();
+            }
             if (!masterData.territories || !Array.isArray(masterData.territories.list)) {
                 masterData.territories = { list: JSON.parse(JSON.stringify(DEFAULT_TERRITORIES)) };
             }
@@ -3138,7 +3781,16 @@
 
             const box = document.getElementById('territoriesContainer');
             const opts = sel => `<option value="">— Bez frakcji —</option>` + getAllFactions().map(f => `<option value="${esc(f.key)}" ${f.key === sel ? 'selected' : ''}>${esc(f.label)}</option>`).join('');
-            box.innerHTML = list.length ? list.map((t, i) => `
+            const readOnly = isPlayerView();
+            const facLabel = key => { const f = getAllFactions().find(x => x.key === key); return f ? f.label : 'Bez frakcji'; };
+            box.innerHTML = list.length ? list.map((t, i) => readOnly ? `
+                <div class="gothic-card rounded-xl p-3 space-y-1.5">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid ${t.kind === 'forest' ? 'fa-tree text-emerald-400' : 'fa-draw-polygon'} text-sm" style="${t.kind === 'forest' ? '' : 'color:' + territoryColor(t)}"></i>
+                        <span class="font-semibold text-xs text-white">${esc(t.name)}</span>
+                    </div>
+                    <div class="text-[11px] text-parchment/60 font-header uppercase tracking-wider">${esc(facLabel(t.faction))}</div>
+                </div>` : `
                 <div class="gothic-card rounded-xl p-3 space-y-2">
                     <div class="flex items-center gap-2">
                         <i class="fa-solid ${t.kind === 'forest' ? 'fa-tree text-emerald-400' : 'fa-draw-polygon'} text-sm" style="${t.kind === 'forest' ? '' : 'color:' + territoryColor(t)}"></i>
@@ -3146,15 +3798,17 @@
                         <button onclick="deleteTerritory(${i})" class="text-crimson-400 hover:text-white text-xs" title="Usuń"><i class="fa-solid fa-trash"></i></button>
                     </div>
                     <select onchange="updateTerritory(${i}, 'faction', this.value)" class="w-full bg-crypt border border-white/10 rounded px-2 py-1 text-xs text-parchment">${opts(t.faction)}</select>
-                </div>`).join('') : '<div class="text-xs text-parchment/50 italic">Brak terytoriów. Kliknij „Narysuj Terytorium” lub „Narysuj Las”.</div>';
+                </div>`).join('') : (readOnly ? '<div class="text-xs text-parchment/50 italic">Brak terytoriów.</div>' : '<div class="text-xs text-parchment/50 italic">Brak terytoriów. Kliknij „Narysuj Terytorium” lub „Narysuj Las”.</div>');
         }
         function updateTerritory(i, field, val) {
+            if (PLAYER_BUILD) return;
             const t = masterData.territories.list[i];
             t[field] = field === 'name' ? (val.trim() || t.name) : val;
             renderTerritories();
             saveMasterData();
         }
         function deleteTerritory(i) {
+            if (PLAYER_BUILD) return;
             const t = masterData.territories.list[i];
             openConfirmModal('Usunąć to terytorium?', `Czy na pewno usunąć „${t.name}” z mapy?`, () => {
                 masterData.territories.list.splice(i, 1);
@@ -3164,6 +3818,7 @@
         }
 
         function startDrawing(kind) {
+            if (PLAYER_BUILD) return;
             if (isMapPinPlacementMode) toggleMapPinPlacement();
             drawMode = kind; draftPoints = [];
             document.getElementById('drawControls').classList.remove('hidden');
@@ -3187,6 +3842,7 @@
                 ${draftPoints.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#fbbf24" stroke="#070609" stroke-width="1.5"/>`).join('')}` : '';
         }
         function finishDrawing() {
+            if (PLAYER_BUILD) return;
             if (draftPoints.length < 3) { showToast('Potrzebujesz co najmniej 3 punktów.', 'blood'); return; }
             const forest = drawMode === 'forest';
             masterData.territories.list.push({
@@ -3199,6 +3855,7 @@
         }
 
         function toggleMapPinPlacement() {
+            if (PLAYER_BUILD) return;
             if (drawMode) cancelDrawing();
             isMapPinPlacementMode = !isMapPinPlacementMode;
             const btn = document.getElementById('btnMapPlacementMode');
@@ -3244,6 +3901,7 @@
         }
 
         function addNewDomain() {
+            if (PLAYER_BUILD) return;
             masterData.domains.list.push({
                 id: "dom-" + Date.now(),
                 name: "Nowa Domena Edynburga",
@@ -3265,6 +3923,7 @@
         }
 
         function deleteDomain(idx) {
+            if (PLAYER_BUILD) return;
             openConfirmModal("Usunąć tę domenę z mapy?", `Czy na pewno chcesz usunąć „${masterData.domains.list[idx].name}”?`, () => {
                 masterData.domains.list.splice(idx, 1);
                 activeDomainIndex = 0;
@@ -3332,6 +3991,7 @@
                         <div><strong class="text-gold-400 font-header uppercase text-[10px]">Przywództwo:</strong> <span onblur="updateFaction(${idx}, 'leader', this.innerText)" class="dyn-editable text-white ml-1">${fac.leader}</span></div>
                         <div><strong class="text-crimson-400 font-header uppercase text-[10px]">Terytoria:</strong> <span onblur="updateFaction(${idx}, 'territory', this.innerText)" class="dyn-editable text-parchment/80 ml-1">${fac.territory}</span></div>
                     </div>
+                    ${fac.stSecret ? `<div class="st-secret mt-3 p-3 rounded-lg text-xs text-red-100/90 leading-relaxed"><strong class="font-header uppercase text-[10px] text-crimson-400 block mb-1"><i class="fa-solid fa-eye mr-1"></i>Sekret Narratora</strong><span onblur="updateFaction(${idx}, 'stSecret', this.innerText)" class="dyn-editable">${fac.stSecret}</span></div>` : ''}
                 </div>
             `).join('');
             applyEditModeAttributes();
@@ -3604,6 +4264,7 @@
         // ZARZĄDZANIE TRYBEM EDYCJI ORAZ TRYBEM GRACZA / NARRATORA
         // =================================================================
         function applyEditModeAttributes() {
+            document.body.classList.toggle('editing', isEditMode);
             document.querySelectorAll('[data-editable], .dyn-editable').forEach(el => {
                 if (isEditMode) el.setAttribute('contenteditable', 'true');
                 else el.removeAttribute('contenteditable');
@@ -3648,8 +4309,10 @@
                 document.body.classList.remove('storyteller-active');
                 btnP.className = "px-2.5 py-1 rounded-md font-header text-[11px] uppercase tracking-wider transition-all bg-gold-500/25 text-gold-300 border border-gold-400/50 shadow flex items-center gap-1";
                 btnST.className = "px-2.5 py-1 rounded-md font-header text-[11px] uppercase tracking-wider transition-all text-parchment/60 hover:text-white flex items-center gap-1";
-                showToast("Widok Gracza aktywny: Sekrety Narratora zostały ukryte.", "gold");
+                showToast("Widok Gracza aktywny: Sekrety Narratora i statystyki poznanych postaci zostały ukryte.", "gold");
             }
+            renderCharacters();
+            renderTerritories();
         }
 
         // =================================================================
