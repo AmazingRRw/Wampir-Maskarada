@@ -374,6 +374,13 @@
                         <i class="fa-solid fa-users-viewfinder"></i>
                         <span>Wersja dla graczy</span>
                     </button>
+                    <button onclick="publishToPlayers()" class="gm-only px-3 py-1 rounded-lg bg-emerald-700/70 hover:bg-emerald-600/80 text-emerald-100 border border-emerald-400/60 font-header font-semibold uppercase tracking-wider flex items-center gap-1.5 transition" title="Wyślij aktualny stan (Koteria + ujawnione postacie) do repozytoriów graczy">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>Opublikuj graczom</span>
+                    </button>
+                    <button onclick="openPublishSettings()" class="gm-only px-2.5 py-1 rounded-lg bg-crypt hover:bg-white/10 text-parchment border border-white/15 transition" title="Ustawienia publikacji (token, repozytoria graczy)">
+                        <i class="fa-solid fa-gear text-gold-400"></i>
+                    </button>
                     <button onclick="syncFromRemote(true)" class="px-2.5 py-1 rounded-lg bg-crypt hover:bg-white/10 text-parchment border border-white/15 flex items-center gap-1 transition" title="Pobierz najnowszą kronikę z GitHuba (kronika.json)">
                         <i class="fa-solid fa-cloud-arrow-down text-gold-400"></i>
                         <span class="hidden sm:inline">Z GitHuba</span>
@@ -3011,12 +3018,13 @@
             c.revealed = !c.revealed;
             saveMasterData(c.revealed ? `Gracze znają teraz: ${c.name}` : `Ukryto przed graczami: ${c.name}`);
             renderCharacters();
+            maybeAutoPublish();
         }
 
         // =================================================================
         // WERSJA DLA GRACZY – jedno kliknięcie = osobny plik HTML
         // =================================================================
-        function exportPlayerVersion() {
+        function buildPlayerData() {
             const data = JSON.parse(JSON.stringify(masterData));
             const strip = o => {
                 if (Array.isArray(o)) o.forEach(strip);
@@ -3041,6 +3049,12 @@
             if (data.domains) data.domains.intro = 'Mapa Edynburga i znane wam domeny.';
             delete data.lore; delete data.journal;
             strip(data);
+            data._publishedAt = new Date().toISOString();
+            return { data, pcs, npcs };
+        }
+
+        function exportPlayerVersion() {
+            const { data, pcs, npcs } = buildPlayerData();
 
             const doc = new DOMParser().parseFromString(PAGE_SNAPSHOT, 'text/html');
             doc.querySelectorAll('#lore, #narzedzia, a[href="#lore"], a[href="#narzedzia"], header > div:first-child').forEach(el => el.remove());
@@ -4415,6 +4429,141 @@
             }
         }
 
+        // =================================================================
+        // PUBLIKACJA DLA GRACZY (gracze.json w repozytoriach graczy)
+        // =================================================================
+        const PUB_CFG_KEY = 'edinburgh_publish_cfg_v1';
+        let pubBusy = false, pubPending = false, pubTimer = null;
+
+        function getPubCfg() {
+            try {
+                const c = JSON.parse(localStorage.getItem(PUB_CFG_KEY) || '{}');
+                return { token: c.token || '', repos: Array.isArray(c.repos) ? c.repos : [], branch: c.branch || 'main', auto: !!c.auto };
+            } catch (e) { return { token: '', repos: [], branch: 'main', auto: false }; }
+        }
+
+        function b64utf8(str) {
+            const bytes = new TextEncoder().encode(str);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+            return btoa(bin);
+        }
+
+        function downloadPlayerJson() {
+            const { data } = buildPlayerData();
+            const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'gracze.json';
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+            showToast('Pobrano gracze.json – wgraj go do repozytorium graczy.', 'gold');
+        }
+
+        function openPublishSettings() {
+            const cfg = getPubCfg();
+            const old = document.getElementById('pubSettingsModal');
+            if (old) old.remove();
+            const m = document.createElement('div');
+            m.id = 'pubSettingsModal';
+            m.className = 'fixed inset-0 z-[300] flex items-center justify-center bg-black/80 p-4';
+            m.innerHTML = `
+                <div class="gothic-card rounded-2xl p-5 w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-3 text-sm">
+                    <h3 class="font-header text-gold-300 text-lg uppercase tracking-wider">Publikacja dla graczy</h3>
+                    <p class="text-parchment/70 text-xs">Dane zapisują się tylko w tej przeglądarce i nigdy nie trafiają do kroniki ani do eksportów.</p>
+                    <label class="block"><span class="text-xs uppercase tracking-wider text-gold-400">Token GitHub (fine-grained, Contents: Read and write)</span>
+                        <input id="pubToken" type="password" autocomplete="off" class="mt-1 w-full rounded-lg bg-obsidian border border-white/15 px-3 py-2 text-parchment"></label>
+                    <label class="block"><span class="text-xs uppercase tracking-wider text-gold-400">Repozytoria graczy (jedno na linię, np. login/kronika-gracze-1)</span>
+                        <textarea id="pubRepos" rows="3" class="mt-1 w-full rounded-lg bg-obsidian border border-white/15 px-3 py-2 text-parchment"></textarea></label>
+                    <label class="block"><span class="text-xs uppercase tracking-wider text-gold-400">Gałąź</span>
+                        <input id="pubBranch" type="text" class="mt-1 w-full rounded-lg bg-obsidian border border-white/15 px-3 py-2 text-parchment"></label>
+                    <label class="flex items-center gap-2"><input id="pubAuto" type="checkbox">
+                        <span>Publikuj automatycznie po każdym ujawnieniu / ukryciu postaci</span></label>
+                    <div class="flex flex-wrap gap-2 pt-2">
+                        <button id="pubSave" class="px-4 py-2 rounded-lg bg-emerald-900/60 hover:bg-emerald-700/70 text-emerald-200 border border-emerald-500/50 font-header uppercase tracking-wider">Zapisz</button>
+                        <button id="pubDl" class="px-4 py-2 rounded-lg bg-crypt hover:bg-white/10 text-parchment border border-white/15">Pobierz gracze.json ręcznie</button>
+                        <button id="pubCancel" class="px-4 py-2 rounded-lg bg-crypt hover:bg-white/10 text-parchment border border-white/15">Zamknij</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(m);
+            document.getElementById('pubToken').value = cfg.token;
+            document.getElementById('pubRepos').value = cfg.repos.join('\n');
+            document.getElementById('pubBranch').value = cfg.branch;
+            document.getElementById('pubAuto').checked = cfg.auto;
+            document.getElementById('pubCancel').onclick = () => m.remove();
+            document.getElementById('pubDl').onclick = downloadPlayerJson;
+            document.getElementById('pubSave').onclick = () => {
+                const repos = document.getElementById('pubRepos').value.split('\n').map(x => x.trim()).filter(Boolean);
+                localStorage.setItem(PUB_CFG_KEY, JSON.stringify({
+                    token: document.getElementById('pubToken').value.trim(),
+                    repos,
+                    branch: document.getElementById('pubBranch').value.trim() || 'main',
+                    auto: document.getElementById('pubAuto').checked
+                }));
+                m.remove();
+                showToast('Zapisano ustawienia publikacji.', 'gold');
+            };
+        }
+
+        async function publishToPlayers() {
+            const cfg = getPubCfg();
+            if (!cfg.token || !cfg.repos.length) { openPublishSettings(); return; }
+            if (pubBusy) { pubPending = true; return; }
+            pubBusy = true;
+            const { data, pcs, npcs } = buildPlayerData();
+            const content = b64utf8(JSON.stringify(data));
+            const hdr = { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+            const ok = [], fail = [];
+            for (const repo of cfg.repos) {
+                try {
+                    const base = `https://api.github.com/repos/${repo}/contents`;
+                    // sha istniejącego pliku bierzemy z listy katalogu głównego (działa też dla dużych plików)
+                    const list = await fetch(`${base}?ref=${encodeURIComponent(cfg.branch)}`, { headers: hdr, cache: 'no-store' });
+                    if (!list.ok) throw new Error(list.status === 404 ? 'nie znaleziono repo/gałęzi' : (list.status === 401 || list.status === 403) ? 'brak dostępu – sprawdź token' : 'błąd ' + list.status);
+                    const files = await list.json();
+                    const existing = Array.isArray(files) ? files.find(f => f.name === 'gracze.json') : null;
+                    const put = await fetch(`${base}/gracze.json`, {
+                        method: 'PUT',
+                        headers: { ...hdr, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: 'Aktualizacja kroniki dla graczy', content, branch: cfg.branch, ...(existing ? { sha: existing.sha } : {}) })
+                    });
+                    if (!put.ok) throw new Error(put.status === 409 ? 'konflikt, spróbuj ponownie' : (put.status === 401 || put.status === 403) ? 'brak uprawnień do zapisu' : 'błąd ' + put.status);
+                    ok.push(repo);
+                } catch (e) {
+                    fail.push(`${repo} (${e.message})`);
+                }
+            }
+            pubBusy = false;
+            if (ok.length) showToast(`Opublikowano dla graczy (${ok.length}/${cfg.repos.length}): ${pcs.length} postaci Koterii + ${npcs.length} ujawnionych NPC. Gracze zobaczą to za ok. minutę.`, 'gold');
+            if (fail.length) showToast('Nie udało się: ' + fail.join('; '), 'blood');
+            if (pubPending) { pubPending = false; publishToPlayers(); }
+        }
+
+        function maybeAutoPublish() {
+            const cfg = getPubCfg();
+            if (!cfg.auto || !cfg.token || !cfg.repos.length) return;
+            clearTimeout(pubTimer);
+            pubTimer = setTimeout(publishToPlayers, 1500);
+        }
+
+        // Strona graczy: dociąga gracze.json i odświeża się sama w trakcie sesji
+        async function syncPlayerData(initial = false) {
+            if (!PLAYER_BUILD || location.protocol === 'file:' || document.visibilityState === 'hidden') return;
+            try {
+                const r = await fetch('gracze.json?t=' + Date.now(), { cache: 'no-store' });
+                if (!r.ok) return;
+                const remote = await r.json();
+                if (!(remote && remote.hero && remote.characters)) return;
+                const stamp = remote._publishedAt || '';
+                const current = masterData._publishedAt || '';
+                if (stamp && stamp > current) {
+                    masterData = remote;
+                    renderAll();
+                    if (initial !== true) showToast('Narrator zaktualizował kronikę.', 'gold');
+                }
+            } catch (e) { /* brak pliku lub sieci – zostajemy przy wersji wbudowanej */ }
+        }
+
         function confirmResetChronicle() {
             openConfirmModal(
                 "Przywrócić domyślną Kronikę Edynburga V5?",
@@ -4495,7 +4644,13 @@
 
         window.onload = function() {
             renderAll();
-            syncFromRemote(false);
+            if (PLAYER_BUILD) {
+                syncPlayerData(true);
+                setInterval(syncPlayerData, 45000);
+                document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncPlayerData(); });
+            } else {
+                syncFromRemote(false);
+            }
             [generatePlotHook, executeV5Roll, initMistCanvas].forEach(f => { try { f(); } catch (e) { console.warn(e); } });
         };
     </script>
