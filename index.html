@@ -2283,7 +2283,7 @@
         // MAPA RELACJI (osoby dodajesz ręcznie)
         // =================================================================
         const REL_TYPES = {
-            ally: { l: 'Sojusz', c: '#34d399' }, enemy: { l: 'Wrogość', c: '#ef4444' }, kin: { l: 'Rodzina / Linia krwi', c: '#e0b04c' }, rank: { l: 'Hierarchia (A stoi nad B)', c: '#60a5fa', dir: true },
+            ally: { l: 'Sojusz', c: '#34d399' }, enemy: { l: 'Wrogość', c: '#ef4444' }, kin: { l: 'Rodzina / Linia krwi', c: '#e0b04c' }, rank: { l: 'Hierarchia / podległość', c: '#60a5fa', dir: true },
             boon: { l: 'Dług / Przysługa', c: '#a78bfa' }, love: { l: 'Uczucie', c: '#f472b6' }, neutral: { l: 'Znajomość', c: '#9ca3af' }
         };
         const REL_STRUCT_DEFAULT = [
@@ -2292,7 +2292,7 @@
         ];
         const REL_STRUCT_PALETTE = ['#a78bfa', '#f472b6', '#2dd4bf', '#e0b04c', '#fb923c', '#94a3b8'];
         const REL_COLORS = { 'Sojusznik': '#34d399', 'Wróg': '#ef4444', 'Neutralny': '#9ca3af', 'Ważna persona': '#e0b04c', 'Gracz': '#b91c1c' };
-        let relSel = null, relDrag = null, relMoved = false;
+        let relSel = null, relDrag = null, relMoved = false, relLinkMode = null;
         function ensureRelations() {
             if (!masterData.relations || !Array.isArray(masterData.relations.links)) masterData.relations = { links: [], nodes: [] };
             if (!Array.isArray(masterData.relations.nodes)) masterData.relations.nodes = [];
@@ -2395,7 +2395,7 @@
         const relCollator = new Intl.Collator('pl', { sensitivity: 'base', ignorePunctuation: true });
         const relSort = arr => [...arr].sort((x, y) => relCollator.compare(String(x.name || ''), String(y.name || '')));
         let relView = 'map';
-        function relSetStruct(id) { relStruct = id; relSel = null; renderRelations(); }
+        function relSetStruct(id) { relStruct = id; relSel = null; relLinkMode = null; renderRelations(); }
         function relStructAdd() {
             if (PLAYER_BUILD) return;
             const name = (prompt('Nazwa nowej struktury (np. Koteria Edynburga):') || '').trim(); if (!name) return;
@@ -2419,7 +2419,7 @@
         }
         function relStructColorLive(v) { const st = relStructById(relStruct); st.color = v; relDrawGraph(); }
         function relStructColorSet(v) { const st = relStructById(relStruct); st.color = v; saveMasterData('Zmieniono kolor'); renderRelations(); }
-        function relSetView(v) { relView = v; relSel = null; renderRelations(); }
+        function relSetView(v) { relView = v; relSel = null; relLinkMode = null; renderRelations(); }
         function relNodeG(n, x, y, dim, drag) {
             const nm = String(n.name || '?').replace(/„[^”]*”/g, '').trim() || n.name, ini = nm.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
             const short = String(n.name || '').length > 22 ? n.name.slice(0, 21) + '…' : n.name;
@@ -2489,7 +2489,14 @@
             g += `<text x="14" y="30" font-size="20" fill="${col}" letter-spacing="2" font-family="Cinzel,serif" font-weight="700">${esc(st.name.toUpperCase())}</text>`;
             if (!L) { g += `<text x="500" y="320" text-anchor="middle" fill="#9ca3af" font-size="15" font-family="Inter,sans-serif">${relGM() ? 'Ta struktura jest pusta – dodaj osobę do struktury (panel poniżej) albo relację „Hierarchia”.' : 'Brak pokazanych członków tej struktury.'}</text>`; return g; }
             g += band;
-            if (!relSel) g += `<text x="500" y="612" text-anchor="middle" font-size="12" fill="#9ca3af" font-family="Inter,sans-serif">Kliknij postać, aby zobaczyć jej podległość</text>`;
+            if (relLinkMode) {
+                const lm = relLinkMode, nm = (nodes.find(n => n.id === lm.id) || {}).name || '?';
+                g += `<rect x="150" y="598" width="700" height="26" rx="8" fill="${col}" fill-opacity=".22" stroke="${col}"/><text x="500" y="616" text-anchor="middle" font-size="13" fill="#f5efe4" font-family="Inter,sans-serif">${lm.role === 'boss' ? 'Kliknij PRZEŁOŻONEGO osoby' : 'Kliknij PODWŁADNEGO osoby'}: ${esc(nm)} · kliknij ponownie istniejącą, by usunąć · Esc = koniec</text>`;
+            } else if (!relSel) g += `<text x="500" y="612" text-anchor="middle" font-size="12" fill="#9ca3af" font-family="Inter,sans-serif">${relCanEdit() ? 'Kliknij postać, potem „Przełożony” lub „Podwładny”, aby ustawić podległość' : 'Kliknij postać, aby zobaczyć jej podległość'}</text>`;
+            if (relCanEdit() && relSel && nodes.some(n => n.id === relSel && inTree.has(n.id) || n.id === relSel)) {
+                const bt = (x, w, role, txt) => `<g style="cursor:pointer" onclick="relLinkStart('${esc(relSel).replace(/'/g, '&#39;')}', '${role}')"><rect x="${x}" y="8" width="${w}" height="28" rx="9" fill="#14080b" stroke="${col}" stroke-width="${relLinkMode && relLinkMode.role === role ? 3 : 1.5}"/><text x="${x + w / 2}" y="27" text-anchor="middle" font-size="12" fill="${col}" letter-spacing="1" font-family="Cinzel,serif">${txt}</text></g>`;
+                g += bt(640, 170, 'boss', '▲ PRZEŁOŻONY') + bt(820, 170, 'sub', '▼ PODWŁADNY');
+            }
             const canRen = relCanEdit();
             tierList.forEach((d, i) => { g += `<text x="14" y="${y0 + i * gap + 4}" font-size="11" fill="#9ca3af" letter-spacing="1" font-family="Cinzel,serif" ${canRen ? `style="cursor:pointer" onclick="relTierRename(${d})"><title>Kliknij, aby zmienić nazwę szczebla</title>` : '>'}${esc(relTierLabel(st, d).toUpperCase())}</text>`; });
             rank.forEach(l => {
@@ -2624,6 +2631,7 @@
         }
         function relDrawGraph() {
             const svg = document.getElementById('relSvg'); if (!svg) return;
+            if (relLinkMode && (relView !== 'tree' || relSel !== relLinkMode.id)) relLinkMode = null;
             const nodes = relNodes(), links = relLinks(nodes), byId = Object.fromEntries(nodes.map(n => [n.id, n]));
             const drag = false;
             svg.style.touchAction = relCanEdit() ? 'none' : 'auto';
@@ -2696,7 +2704,7 @@
             const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
             return pt.matrixTransform(svg.getScreenCTM().inverse());
         }
-        function relDown(e, id) { relMoved = false; const p = relSvgPt(e) || { x: 0, y: 0 }; relDrag = { id, canDrag: relCanEdit() && !(relView === 'map' && relSel), sx: p.x, sy: p.y }; e.preventDefault(); }
+        function relDown(e, id) { relMoved = false; const p = relSvgPt(e) || { x: 0, y: 0 }; relDrag = { id, canDrag: relCanEdit() && !relLinkMode && !(relView === 'map' && relSel), sx: p.x, sy: p.y }; e.preventDefault(); }
         window.addEventListener('pointermove', e => {
             if (!relDrag || !relDrag.canDrag) return;
             const p = relSvgPt(e); if (!p) return;
@@ -2709,8 +2717,29 @@
             if (relMoved && relView === 'tree') { if (d.pt) relTreeDrop(d); saveMasterData(); renderRelations(); }
             else if (relMoved && relView === 'map') relMapDrop(d);
             else if (relMoved) saveMasterData();
+            else if (relLinkMode && relView === 'tree' && relCanEdit()) relLinkPick(d.id);
             else { relSel = relSel === d.id ? null : d.id; relDrawGraph(); renderRelPanel(); }
         });
+        window.addEventListener('keydown', e => { if (e.key === 'Escape' && relLinkMode) { relLinkMode = null; relDrawGraph(); renderRelPanel(); } });
+        function relLinkStart(id, role) { if (!relCanEdit()) return; relSel = id; relLinkMode = { id, role }; relDrawGraph(); renderRelPanel(); }
+        function relLinkStop() { relLinkMode = null; relDrawGraph(); renderRelPanel(); }
+        function relLinkPick(otherId) {
+            const m = relLinkMode; if (!m) return;
+            if (otherId === m.id) { relLinkStop(); return; }
+            const st = relStructById(relStruct), boss = m.role === 'boss' ? otherId : m.id, sub = m.role === 'boss' ? m.id : otherId;
+            const links = masterData.relations.links, ex = links.find(l => l.type === 'rank' && relStructOf(l) === st.id && l.a === boss && l.b === sub);
+            if (ex) { masterData.relations.links = links.filter(l => l !== ex); saveMasterData('Usunięto podległość'); renderRelations(); return; }
+            const nodes = relNodes(), M = relTreeModel(nodes, relLinks(nodes));
+            const up = new Set(), walk = id => (M.pars[id] || []).forEach(q => { if (!up.has(q)) { up.add(q); walk(q); } }); walk(boss);
+            if (up.has(sub)) { showToast('To stworzyłoby pętlę – ta osoba już stoi wyżej.', 'blood'); return; }
+            const bn = masterData.relations.nodes.find(n => n.id === boss), sn = masterData.relations.nodes.find(n => n.id === sub);
+            links.push({ id: 'rel' + Date.now(), a: boss, b: sub, type: 'rank', struct: st.id, label: '', visible: !!(bn && sn && bn.visible && sn.visible) });
+            st.tiers = st.tiers || {};
+            const bd = Number.isInteger(M.depth[boss]) ? M.depth[boss] : 0;
+            if (Number.isInteger(st.tiers[sub]) && st.tiers[sub] <= bd) st.tiers[sub] = bd + 1;
+            saveMasterData('Ustawiono podległość'); renderRelations();
+        }
+        function relLinkRemoveId(id) { masterData.relations.links = masterData.relations.links.filter(l => l.id !== id); saveMasterData('Usunięto podległość'); renderRelations(); }
         function relName(id) { const n = relNodes().find(x => x.id === id); return n ? n.name : '?'; }
         function relPushNode(node) {
             const k = masterData.relations.nodes.length, sp = relSpot(k);
@@ -2814,6 +2843,22 @@
                         <p class="text-[11px] text-parchment/50">Zaznacz jedną lub kilka osób. W piramidzie możesz też przeciągać portrety między szczeblami.</p>
                     </div></div>`;
             }
+            let subCard = '';
+            if (relView === 'tree' && relGM() && relSel && nodes.some(n => n.id === relSel)) {
+                const st = relStructById(relStruct), all = masterData.relations.links.filter(l => l.type === 'rank' && relStructOf(l) === st.id);
+                const q = id => esc(id).replace(/'/g, '&#39;');
+                const chip = (l, other) => `<span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-obsidian border border-white/15 text-xs text-parchment">${esc(relName(other))}<button onclick="relLinkRemoveId('${l.id}')" title="Usuń podległość" class="text-parchment/40 hover:text-red-400"><i class="fa-solid fa-xmark"></i></button></span>`;
+                const bosses = all.filter(l => l.b === relSel).map(l => chip(l, l.a)).join('') || '<span class="text-xs text-parchment/40 italic">brak</span>';
+                const subs = all.filter(l => l.a === relSel).map(l => chip(l, l.b)).join('') || '<span class="text-xs text-parchment/40 italic">brak</span>';
+                const act = (role, txt) => `<button onclick="relLinkStart('${q(relSel)}', '${role}')" class="${btn} ${relLinkMode && relLinkMode.role === role ? 'ring-2 ring-gold-400' : ''}">${txt}</button>`;
+                subCard = `<div class="edit-only-btn hidden gothic-card rounded-2xl p-5 space-y-3">
+                    <h3 class="font-header text-sm uppercase tracking-wider text-gold-400">Podległość: ${esc(relName(relSel))} <span class="text-parchment/50 normal-case tracking-normal">· ${esc(st.name)}</span></h3>
+                    <div><div class="text-[11px] font-header uppercase tracking-wider text-parchment/60 mb-1">Przełożeni (stoją nad nią)</div><div class="flex flex-wrap gap-1.5">${bosses}</div></div>
+                    <div><div class="text-[11px] font-header uppercase tracking-wider text-parchment/60 mb-1">Podwładni (podlegają jej)</div><div class="flex flex-wrap gap-1.5">${subs}</div></div>
+                    <div class="flex flex-wrap gap-2">${act('boss', '<i class="fa-solid fa-arrow-up mr-1"></i> Dodaj przełożonego')}${act('sub', '<i class="fa-solid fa-arrow-down mr-1"></i> Dodaj podwładnego')}${relLinkMode ? `<button onclick="relLinkStop()" class="${btn}">Zakończ</button>` : ''}</div>
+                    <p class="text-[11px] text-parchment/50">Po kliknięciu przycisku wskaż osoby na piramidzie – możesz kliknąć kilka po kolei. Ponowne kliknięcie tej samej osoby usuwa podległość.</p>
+                </div>`;
+            }
             const freeChips = relSort(masterData.characters.list.filter(c => !onMap.has(c.id || c.name))).map(c => `<button type="button" data-name="${esc(String(c.name).toLowerCase())}" onclick="relAddChar('${esc(c.id || c.name).replace(/'/g, '&#39;')}')" class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-lg bg-obsidian border text-xs text-parchment hover:bg-white/5" style="border-color:${getFactionMeta(c.faction || 'Koteria Graczy').hex}88">${relChipAv({ avatar: c.avatar, name: c.name, ring: getFactionMeta(c.faction || 'Koteria Graczy').hex })}${esc(c.name)}<i class="fa-solid fa-plus text-[9px] text-parchment/40"></i></button>`).join('') || '<span class="text-xs text-parchment/50 italic">Wszystkie postacie z kart są już na mapie.</span>';
             let visCard = '';
             if (relGM()) {
@@ -2876,7 +2921,7 @@
                         <div class="flex gap-2"><button onclick="relAdd()" class="${btn}"><i class="fa-solid fa-plus"></i> Dodaj relację</button>
                         </div>
                     </div>
-                </div>${membersCard}${groupsCard}${visCard}`;
+                </div>${subCard}${membersCard}${groupsCard}${visCard}`;
             if (relFreeQ) relFilterChips('relFreeChips', relFreeQ, 'free'); if (relMemQ) relFilterChips('relMemChips', relMemQ, 'mem');
             const rb = document.getElementById('relB'); if (rb && rb.options.length > 1) rb.selectedIndex = 1;
             relHint();
@@ -2885,7 +2930,7 @@
         function relHint() {
             const t = document.getElementById('relType'), h = document.getElementById('relHint'); if (!t || !h) return;
             const rs = document.getElementById('relStruct'); if (rs) rs.classList.toggle('hidden', t.value !== 'rank');
-            h.textContent = t.value === 'rank' ? 'Osoba A stoi wyżej, osoba B jej podlega (strzałka od A do B).' : '';
+            h.textContent = t.value === 'rank' ? 'Osoba A jest przełożonym, osoba B jej podlega (strzałka od A do B). Szybciej: w widoku „Struktura” kliknij postać i użyj przycisków „Przełożony” / „Podwładny”.' : '';
         }
         function relSwap() {
             const a = document.getElementById('relA'), b = document.getElementById('relB'); if (!a || !b) return;
@@ -2894,7 +2939,9 @@
         function renderRelations() {
             if (!document.getElementById('relSvg') || !masterData.relations) return;
             document.getElementById('relLegend').innerHTML = Object.values(REL_TYPES).map(v => `<span class="flex items-center gap-1.5"><span class="inline-block w-5 h-[3px] rounded" style="background:${v.c}"></span>${v.l}</span>`).join('') + (relGM() ? '<span class="flex items-center gap-1.5 text-parchment/50">- - - ukryte przed graczami</span>' : '');
-            const vis = new Set(relLinks(relNodes()).filter(l => l.type === 'rank').map(relStructOf));
+            const visNodes = relNodes(), visIds = new Set(visNodes.map(n => n.id));
+            const vis = new Set(relLinks(visNodes).filter(l => l.type === 'rank').map(relStructOf));
+            relStructs().forEach(x => { if (x.tiers && Object.keys(x.tiers).some(id => visIds.has(id))) vis.add(x.id); });
             const tabs = relStructs().filter(x => relGM() || vis.has(x.id));
             if (!tabs.some(x => x.id === relStruct)) relStruct = tabs.length ? tabs[0].id : relStructs()[0].id;
             const st2 = relStructById(relStruct);
@@ -3283,7 +3330,7 @@
             { key: 'Zakon Alamutu',    label: 'Zakon Alamutu (Banu Haqim)', icon: 'fa-khanda', sub: 'Sędziowie Krwi i łowcy Diablerii', hex: '#fb923c' },
             { key: 'Anarchowie',       label: 'Anarchowie',       icon: 'fa-fire',       sub: 'Wolny Stan Leith',            hex: '#f87171' },
             { key: 'Sabat',            label: 'Sabat',            icon: 'fa-skull-crossbones', sub: 'Miecz Kaina', hex: '#d946ef' },
-            { key: 'Niezależni',       label: 'Niezależni',       icon: 'fa-skull',      sub: 'Spokrewnieni nie odpowiadający się po żadnej ze stron',  hex: '#5eead4' },
+            { key: 'Niezależni',       label: 'Niezależni',       icon: 'fa-skull',      sub: 'Spokrewnieni nieodpowiadający się po żadnej ze stron',  hex: '#5eead4' },
             { key: 'Lupini',           label: 'Lupini',           icon: 'fa-dog',        sub: 'Wataha z Arthur\'s Seat',     hex: '#a3e635' },
             { key: 'Plemię Wrzosowisk', label: 'Plemię Wrzosowisk (Gangrele)', icon: 'fa-paw', sub: 'Gangrele spoza miasta', hex: '#34d399' },
             { key: 'Wygnańcy z Glasgow', label: 'Wygnańcy z Glasgow', icon: 'fa-chess-king', sub: 'Dwór wygnanego Księcia', hex: '#60a5fa' },
