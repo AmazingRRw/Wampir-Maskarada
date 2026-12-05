@@ -849,7 +849,7 @@
             <div class="mb-6">
                 <span class="text-xs font-header tracking-[0.25em] text-crimson-500 uppercase">Rozdział V • Pajęczyna Nocy</span>
                 <h2 class="font-header text-3xl sm:text-4xl font-bold text-white mt-1">Mapa Relacji</h2>
-                <p class="text-parchment/75 text-sm sm:text-base mt-2 max-w-3xl">Kto z kim i jak jest powiązany. Kliknij osobę, aby podświetlić jej relacje. Przełącz na „Strukturę”, żeby zobaczyć piramidę: kto komu podlega. <span class="edit-only-btn hidden">W trybie edycji sam dodajesz na mapę tylko tych, których potrzebujesz, i przeciągasz ich w dowolne miejsce. Nowe osoby i relacje są ukryte przed graczami, dopóki ich nie odkryjesz (ikona oka).</span></p>
+                <p class="text-parchment/75 text-sm sm:text-base mt-2 max-w-3xl">Kto z kim i jak jest powiązany. Kliknij osobę, aby zobaczyć wokół niej krąg jej relacji (klik w kogoś z kręgu przenosi na niego, „Wróć do grup” wraca do przeglądu). Przełącz na „Strukturę”, żeby zobaczyć piramidę: kto komu podlega. <span class="edit-only-btn hidden">Mapa jest podzielona na grupy – kliknij grupę, żeby zobaczyć, kto w niej jest. W trybie edycji sam dodajesz na mapę tylko tych, których potrzebujesz, oraz tworzysz grupy i przeciągasz osoby między nimi. Nowe osoby i relacje są ukryte przed graczami, dopóki ich nie odkryjesz (ikona oka). W widoku „Struktura” przeciągaj portrety między szczeblami – nie musisz nikogo nikomu podporządkowywać.</span></p>
             </div>
             <div class="gothic-card ornament-corners rounded-2xl p-3 sm:p-5">
                 <div id="relViewBar" class="flex flex-wrap gap-2 mb-3"></div>
@@ -874,7 +874,7 @@
             <!-- Symulator Kości V5 (7 kolumn) + Dziennik i Księga Długów Krwi (5 kolumn) -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 <!-- Symulator Kości V5 -->
-                <div class="lg:col-span-7 gothic-card ornament-corners rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
+                <div class="lg:col-span-8 lg:col-start-3 gothic-card ornament-corners rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
                     <div>
                         <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-crimson-900/50 mb-6">
                             <div>
@@ -2298,6 +2298,69 @@
             if (!Array.isArray(masterData.relations.nodes)) masterData.relations.nodes = [];
             if (!Array.isArray(masterData.relations.structures) || !masterData.relations.structures.length) masterData.relations.structures = JSON.parse(JSON.stringify(REL_STRUCT_DEFAULT));
             delete masterData.relations.pos;
+            const chars = masterData.characters && masterData.characters.list;
+            if (!Array.isArray(masterData.relations.groups) && Array.isArray(chars)) {
+                const groups = [];
+                masterData.relations.nodes.forEach(n => {
+                    if (!n.charId) return;
+                    const c = chars.find(c => (c.id || c.name) === n.charId); if (!c) return;
+                    const key = c.faction || 'Koteria Graczy'; let g = groups.find(x => x.faction === key);
+                    if (!g) { const m = getFactionMeta(key); g = { id: 'gf' + groups.length, name: m.label, color: m.hex, faction: key }; groups.push(g); }
+                    n.group = g.id;
+                });
+                masterData.relations.groups = groups;
+            }
+        }
+        let relOpen = new Set();
+        function relGroups() { return masterData.relations.groups || (masterData.relations.groups = []); }
+        function relGroupOf(n) { const id = n.ref && n.ref.group; return id && relGroups().some(g => g.id === id) ? id : '__none'; }
+        function relGroupName(id) { const g = relGroups().find(x => x.id === id); return g ? g.name : 'Bez grupy'; }
+        function relToggleGroup(id) {
+            if (relOpen.has(id)) { relOpen.delete(id); if (relSel) { const n = relNodes().find(x => x.id === relSel); if (n && relGroupOf(n) === id) relSel = null; } } else relOpen.add(id);
+            relDrawGraph(); renderRelPanel();
+        }
+        function relGroupAdd() {
+            if (PLAYER_BUILD) return;
+            const name = document.getElementById('relGrpName').value.trim(); if (!name) { showToast('Wpisz nazwę grupy.', 'blood'); return; }
+            const g = { id: 'g' + Date.now(), name, color: document.getElementById('relGrpColor').value || '#a78bfa' };
+            relGroups().push(g); relOpen.add(g.id); saveMasterData('Dodano grupę'); renderRelations();
+        }
+        function relGroupRename(id) {
+            const g = relGroups().find(x => x.id === id); if (!g) return;
+            const v = (prompt('Nowa nazwa grupy:', g.name) || '').trim(); if (v) { g.name = v; saveMasterData(); renderRelations(); }
+        }
+        function relGroupColor(id, v) { const g = relGroups().find(x => x.id === id); if (g) { g.color = v; saveMasterData(); relDrawGraph(); } }
+        function relGroupMove(id, dir) {
+            const a = relGroups(), i = a.findIndex(x => x.id === id), j = i + dir; if (i < 0 || j < 0 || j >= a.length) return;
+            [a[i], a[j]] = [a[j], a[i]]; saveMasterData(); renderRelations();
+        }
+        function relGroupDelete(id) {
+            if (PLAYER_BUILD) return;
+            if (!confirm('Usunąć grupę? Jej członkowie przejdą do „Bez grupy” (nie znikną z mapy).')) return;
+            masterData.relations.nodes.forEach(n => { if (n.group === id) n.group = ''; });
+            masterData.relations.groups = relGroups().filter(x => x.id !== id); relOpen.delete(id);
+            saveMasterData('Usunięto grupę'); renderRelations();
+        }
+        function relAssign() {
+            if (PLAYER_BUILD) return;
+            const pid = document.getElementById('relAsgPerson').value, gid = document.getElementById('relAsgGroup').value;
+            const n = masterData.relations.nodes.find(x => x.id === pid); if (!n) return;
+            n.group = gid; relOpen.add(gid || '__none'); saveMasterData('Przeniesiono'); renderRelations();
+        }
+        function relMapLayout(groups) {
+            const items = [], pos = {}, gpos = {};
+            let x = 20, y = 52, rowH = 0;
+            groups.forEach(gr => {
+                const open = relOpen.has(gr.id), n = gr.members.length;
+                let w = 150, h = 150, cols = 1;
+                if (open) { cols = Math.min(5, Math.max(n, 1)); w = Math.max(cols * 112 + 24, 240); h = Math.ceil(Math.max(n, 1) / cols) * 104 + 62; }
+                if (x + w > 985 && x > 20) { x = 20; y += rowH + 22; rowH = 0; }
+                const it = { gr, open, x, y, w, h }; items.push(it);
+                gpos[gr.id] = { x: x + w / 2, y: y + h / 2, open };
+                if (open) { const rw = cols * 112, sx = x + (w - rw) / 2; gr.members.forEach((m, i) => { pos[m.id] = { x: sx + (i % cols + .5) * 112, y: y + 62 + Math.floor(i / cols) * 104 + 34 }; }); }
+                x += w + 22; rowH = Math.max(rowH, h);
+            });
+            return { items, pos, gpos, H: Math.max(620, y + rowH + 30) };
         }
         let relStruct = null;
         function relStructs() { return masterData.relations.structures; }
@@ -2305,7 +2368,7 @@
         function relStructById(id) { return relStructs().find(x => x.id === id) || relStructs()[0]; }
         function relStructColor(l) { return relStructById(relStructOf(l)).color; }
         function relDefs() {
-            return '<defs>' + relStructs().map(st => `<marker id="relArrow-${st.id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="${st.color}"/></marker>`).join('') + '</defs>';
+            return '<defs><clipPath id="relClip"><circle r="30"/></clipPath><clipPath id="relClipS"><circle r="12"/></clipPath>' + relStructs().map(st => `<marker id="relArrow-${st.id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="${st.color}"/></marker>`).join('') + '</defs>';
         }
         function relGM() { return !PLAYER_BUILD && !isPlayerView(); }
         function relCanEdit() { return relGM() && isEditMode; }
@@ -2316,13 +2379,13 @@
         function relNodes() {
             const chars = masterData.characters.list;
             return masterData.relations.nodes.map(n => {
-                let name = n.name, ring = n.color || '#9ca3af', dead = false;
+                let name = n.name, ring = n.color || '#9ca3af', dead = false, avatar = '';
                 if (n.charId) {
                     const c = chars.find(c => (c.id || c.name) === n.charId);
                     if (!c) return null;
-                    name = c.name; ring = getFactionMeta(c.faction || 'Koteria Graczy').hex; dead = !!c.dead;
+                    name = c.name; ring = getFactionMeta(c.faction || 'Koteria Graczy').hex; dead = !!c.dead; avatar = c.avatar || '';
                 }
-                return { id: n.id, ref: n, name, ring, dead, x: n.x, y: n.y, visible: !!n.visible };
+                return { id: n.id, ref: n, name, ring, dead, avatar, x: n.x, y: n.y, visible: !!n.visible };
             }).filter(n => n && (relGM() || n.visible));
         }
         function relLinks(nodes) {
@@ -2354,39 +2417,68 @@
             masterData.relations.structures = ss.filter(x => x.id !== st.id); relStruct = null;
             saveMasterData('Usunięto strukturę'); renderRelations();
         }
+        function relStructColorLive(v) { const st = relStructById(relStruct); st.color = v; relDrawGraph(); }
+        function relStructColorSet(v) { const st = relStructById(relStruct); st.color = v; saveMasterData('Zmieniono kolor'); renderRelations(); }
         function relSetView(v) { relView = v; relSel = null; renderRelations(); }
         function relNodeG(n, x, y, dim, drag) {
             const nm = String(n.name || '?').replace(/„[^”]*”/g, '').trim() || n.name, ini = nm.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
             const short = String(n.name || '').length > 22 ? n.name.slice(0, 21) + '…' : n.name;
-            return `<g transform="translate(${x} ${y})" opacity="${dim ? .3 : (n.dead ? .55 : (n.visible ? 1 : .7))}" style="cursor:${drag ? 'grab' : 'pointer'}" onpointerdown="relDown(event, '${esc(n.id).replace(/'/g, '&#39;')}')">
-                <circle r="${n.id === relSel ? 32 : 28}" fill="#14080b" stroke="${n.ring}" stroke-width="${n.id === relSel ? 5 : 3}" ${n.visible ? '' : 'stroke-dasharray="6 4"'}/>
+            const sel = n.id === relSel;
+            const img = n.avatar ? `<image href="${esc(n.avatar)}" x="-30" y="-30" width="60" height="60" preserveAspectRatio="xMidYMin slice" clip-path="url(#relClip)" referrerpolicy="no-referrer" ${n.dead ? 'style="filter:grayscale(1)"' : ''} onerror="this.style.display='none'" pointer-events="none"/>` : '';
+            return `<g transform="translate(${x} ${y})" opacity="${dim ? .3 : (n.dead ? .6 : (n.visible ? 1 : .7))}" style="cursor:${drag ? 'grab' : 'pointer'}" onpointerdown="relDown(event, '${esc(n.id).replace(/'/g, '&#39;')}')">
+                <circle r="30" fill="#14080b"/>
                 <text text-anchor="middle" y="5" font-size="15" font-weight="700" fill="#f5efe4" font-family="Cinzel,serif" pointer-events="none">${esc(ini)}</text>
-                <text text-anchor="middle" y="48" font-size="12" fill="#f5efe4" stroke="#0a0708" stroke-width="3.5" paint-order="stroke" font-family="Inter,sans-serif" pointer-events="none">${esc(short)}</text></g>`;
+                ${img}
+                ${relCanEdit() ? `<g transform="translate(23 -23)" style="cursor:pointer" onpointerdown="event.stopPropagation()" onclick="relNodeToggle('${esc(n.id).replace(/'/g, '&#39;')}')"><title>${n.visible ? 'Widoczna dla graczy – kliknij, by ukryć' : 'Ukryta przed graczami – kliknij, by pokazać'}</title><circle r="11" fill="#14080b" stroke="${n.visible ? '#e0b04c' : '#6b7280'}" stroke-width="1.5"/><path d="M-6 0Q0 -5.5 6 0Q0 5.5 -6 0Z" fill="none" stroke="${n.visible ? '#e0b04c' : '#6b7280'}" stroke-width="1.4"/><circle r="1.8" fill="${n.visible ? '#e0b04c' : '#6b7280'}"/>${n.visible ? '' : '<path d="M-7 -6L7 6" stroke="#ef4444" stroke-width="1.8"/>'}</g>` : ''}
+                <circle r="${sel ? 34 : 30}" fill="none" stroke="${n.ring}" stroke-width="${sel ? 5 : 3}" ${n.visible ? '' : 'stroke-dasharray="6 4"'}/>
+                <text text-anchor="middle" y="${sel ? 54 : 50}" font-size="12" fill="#f5efe4" stroke="#0a0708" stroke-width="3.5" paint-order="stroke" font-family="Inter,sans-serif" pointer-events="none">${esc(short)}</text></g>`;
         }
         const REL_DEFS_UNUSED = '<defs><marker id="relArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#60a5fa"/></marker></defs>';
-        function relDrawTree(nodes, links) {
-            const st = relStructById(relStruct), col = st.color;
-            const rank = links.filter(l => l.type === 'rank' && relStructOf(l) === st.id), byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+        function relTierLabel(st, d) { return (st.tierNames && st.tierNames[d]) || ('Szczebel ' + (d + 1)); }
+        function relTreeModel(nodes, links) {
+            const st = relStructById(relStruct), tiers = st.tiers || {};
+            const rank = links.filter(l => l.type === 'rank' && relStructOf(l) === st.id);
             const kids = {}, pars = {};
             rank.forEach(l => { (kids[l.a] = kids[l.a] || []).push(l.b); (pars[l.b] = pars[l.b] || []).push(l.a); });
             const inTree = new Set(rank.flatMap(l => [l.a, l.b])), depth = {};
+            nodes.forEach(n => { if (Number.isInteger(tiers[n.id])) inTree.add(n.id); });
             const calc = (id, stk) => {
                 if (depth[id] !== undefined) return depth[id];
+                if (Number.isInteger(tiers[id])) return (depth[id] = tiers[id]);
                 if (stk.has(id)) return 0;
                 stk.add(id); const ps = pars[id] || [];
                 depth[id] = ps.length ? Math.max(...ps.map(q => calc(q, stk))) + 1 : 0; stk.delete(id); return depth[id];
             };
             inTree.forEach(id => calc(id, new Set()));
             const maxD = inTree.size ? Math.max(...[...inTree].map(id => depth[id])) : -1;
-            const rows = []; for (let d = 0; d <= maxD; d++) rows.push(relSort(nodes.filter(n => inTree.has(n.id) && depth[n.id] === d)));
+            return { st, rank, kids, pars, inTree, depth, maxD };
+        }
+        function relDrawTree(nodes, links) {
+            const M = relTreeModel(nodes, links), { st, rank, kids, pars, inTree, depth, maxD } = M, col = st.color, xs = st.xs || {};
+            const tierList = []; for (let d = 0; d <= maxD; d++) if (relGM() || nodes.some(n => inTree.has(n.id) && depth[n.id] === d)) tierList.push(d);
+            const rows = tierList.map(d => relSort(nodes.filter(n => inTree.has(n.id) && depth[n.id] === d)));
             for (let d = 1; d < rows.length; d++) {
                 const prev = Object.fromEntries(rows[d - 1].map((n, i) => [n.id, i]));
                 const bc = n => { const ps = (pars[n.id] || []).filter(q => prev[q] !== undefined); return ps.length ? ps.reduce((t, q) => t + prev[q], 0) / ps.length : 1e9; };
                 rows[d] = rows[d].map((n, i) => ({ n, i, b: bc(n) })).sort((p, q) => p.b - q.b || p.i - q.i).map(o => o.n);
             }
+            rows.forEach((row, d) => {
+                const sp = Math.min(170, 780 / row.length);
+                rows[d] = row.map((n, i) => ({ n, k: Number.isFinite(xs[n.id]) ? xs[n.id] : 500 + (i - (row.length - 1) / 2) * sp })).sort((p, q) => p.k - q.k).map(o => o.n);
+            });
             const L = rows.length, gap = L > 1 ? Math.min(150, 470 / (L - 1)) : 0, y0 = L > 1 ? 80 : 250;
             const pos = {};
             rows.forEach((row, d) => row.forEach((n, i) => { const sp = Math.min(170, 780 / row.length); pos[n.id] = { x: 500 + (i - (row.length - 1) / 2) * sp, y: y0 + d * gap }; }));
+            const dragging = relDrag && relDrag.pt && relView === 'tree' && pos[relDrag.id];
+            let band = '';
+            if (dragging) {
+                const gT = gap || 150; let t = Math.round((relDrag.pt.y - y0) / gT); t = Math.max(-1, Math.min(L, t));
+                relDrag.target = t; relDrag.rowsL = L;
+                pos[relDrag.id] = { x: Math.max(35, Math.min(965, relDrag.pt.x)), y: Math.max(35, Math.min(590, relDrag.pt.y)) };
+                if (t < 0) band = `<rect x="10" y="4" width="980" height="26" rx="8" fill="${col}" fill-opacity=".18" stroke="${col}" stroke-dasharray="6 5"/><text x="500" y="22" text-anchor="middle" font-size="12" fill="${col}" font-family="Cinzel,serif" letter-spacing="2">▲ NOWY SZCZEBEL NA GÓRZE</text>`;
+                else if (t >= L) band = `<rect x="10" y="590" width="980" height="26" rx="8" fill="${col}" fill-opacity=".18" stroke="${col}" stroke-dasharray="6 5"/><text x="500" y="608" text-anchor="middle" font-size="12" fill="${col}" font-family="Cinzel,serif" letter-spacing="2">▼ NOWY SZCZEBEL NA DOLE</text>`;
+                else band = `<rect x="10" y="${y0 + t * gT - 44}" width="980" height="88" rx="10" fill="${col}" fill-opacity=".14" stroke="${col}" stroke-opacity=".6" stroke-dasharray="6 5"/>`;
+            }
             const chain = new Set();
             if (relSel) {
                 const walk = (id, map) => (map[id] || []).forEach(q => { if (!chain.has(q)) { chain.add(q); walk(q, map); } });
@@ -2395,63 +2487,229 @@
             let g = relDefs();
             g += `<polygon points="500,14 40,604 960,604" fill="${col}" fill-opacity="0.06" stroke="${col}" stroke-opacity="0.3" stroke-width="1.5"/>`;
             g += `<text x="14" y="30" font-size="20" fill="${col}" letter-spacing="2" font-family="Cinzel,serif" font-weight="700">${esc(st.name.toUpperCase())}</text>`;
-            if (!L) { g += `<text x="500" y="320" text-anchor="middle" fill="#9ca3af" font-size="15" font-family="Inter,sans-serif">${relGM() ? 'Ta struktura jest pusta – dodaj relację „Hierarchia” i wybierz tę strukturę.' : 'Brak pokazanych członków tej struktury.'}</text>`; return g; }
-            rows.forEach((row, d) => { g += `<text x="14" y="${y0 + d * gap + 4}" font-size="11" fill="#9ca3af" letter-spacing="1" font-family="Cinzel,serif">SZCZEBEL ${d + 1}</text>`; });
+            if (!L) { g += `<text x="500" y="320" text-anchor="middle" fill="#9ca3af" font-size="15" font-family="Inter,sans-serif">${relGM() ? 'Ta struktura jest pusta – dodaj osobę do struktury (panel poniżej) albo relację „Hierarchia”.' : 'Brak pokazanych członków tej struktury.'}</text>`; return g; }
+            g += band;
+            if (!relSel) g += `<text x="500" y="612" text-anchor="middle" font-size="12" fill="#9ca3af" font-family="Inter,sans-serif">Kliknij postać, aby zobaczyć jej podległość</text>`;
+            const canRen = relCanEdit();
+            tierList.forEach((d, i) => { g += `<text x="14" y="${y0 + i * gap + 4}" font-size="11" fill="#9ca3af" letter-spacing="1" font-family="Cinzel,serif" ${canRen ? `style="cursor:pointer" onclick="relTierRename(${d})"><title>Kliknij, aby zmienić nazwę szczebla</title>` : '>'}${esc(relTierLabel(st, d).toUpperCase())}</text>`; });
             rank.forEach(l => {
                 const A = pos[l.a], B = pos[l.b]; if (!A || !B) return;
                 const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
-                const dim = relSel && !(chain.has(l.a) && chain.has(l.b));
-                g += `<path d="M${A.x + ux * 31} ${A.y + uy * 31} L${B.x - ux * 36} ${B.y - uy * 36}" stroke="${col}" stroke-width="2.5" fill="none" marker-end="url(#relArrow-${st.id})" opacity="${dim ? .12 : (l.visible ? 1 : .6)}" ${l.visible ? '' : 'stroke-dasharray="7 6"'}/>`;
+                if (!relSel || !(chain.has(l.a) && chain.has(l.b))) return;
+                const dim = false;
+                g += `<path d="M${A.x + ux * 35} ${A.y + uy * 35} L${B.x - ux * 41} ${B.y - uy * 41}" stroke="${col}" stroke-width="2.5" fill="none" marker-end="url(#relArrow-${st.id})" opacity="${dim ? .12 : (l.visible ? 1 : .6)}" ${l.visible ? '' : 'stroke-dasharray="7 6"'}/>`;
             });
-            nodes.forEach(n => { const q = pos[n.id]; if (q) g += relNodeG(n, q.x, q.y, relSel && !chain.has(n.id), false); });
+            const canDrag = relCanEdit();
+            nodes.forEach(n => { const q = pos[n.id]; if (q) g += relNodeG(n, q.x, q.y, relSel && !chain.has(n.id), canDrag); });
+            return g;
+        }
+        function relTreeDrop(d) {
+            const nodes = relNodes(), links = relLinks(nodes), M = relTreeModel(nodes, links), st = M.st;
+            st.tiers = st.tiers || {}; st.xs = st.xs || {};
+            let t = d.target; if (!Number.isInteger(t)) return;
+            if (t < 0) { M.inTree.forEach(q => { st.tiers[q] = M.depth[q] + 1; }); st.tierNames = ['', ...(st.tierNames || [])]; t = 0; }
+            st.tiers[d.id] = Math.min(t, M.maxD + 1); st.xs[d.id] = Math.round(d.pt.x);
+        }
+        let relMemPick = new Set(), relFreeQ = '', relMemQ = '';
+        function relChipAv(n) {
+            return n.avatar ? `<img src="${esc(n.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'" class="w-6 h-6 rounded-full object-cover object-top shrink-0 border" style="border-color:${n.ring}">`
+                : `<span class="w-6 h-6 rounded-full shrink-0 border bg-crypt text-[9px] flex items-center justify-center text-parchment/80" style="border-color:${n.ring}">${esc(charInitials(n.name))}</span>`;
+        }
+        function relFilterChips(boxId, q, kind) {
+            if (kind === 'free') relFreeQ = q; else relMemQ = q;
+            const el = document.getElementById(boxId); if (!el) return; const t = q.trim().toLowerCase();
+            el.querySelectorAll('[data-name]').forEach(c => { c.style.display = !t || c.dataset.name.includes(t) ? '' : 'none'; });
+        }
+        function relAddChar(id) {
+            if (PLAYER_BUILD) return;
+            const ch = masterData.characters.list.find(c => (c.id || c.name) === id); if (!ch) return;
+            const gg = relGroups().find(x => x.faction && x.faction === (ch.faction || 'Koteria Graczy'));
+            const vis = document.getElementById('relNodeVis');
+            relPushNode({ id, charId: id, group: gg ? gg.id : '', visible: vis ? vis.checked : false });
+        }
+        function relMemPickToggle(btn) {
+            const id = btn.dataset.id; if (relMemPick.has(id)) relMemPick.delete(id); else relMemPick.add(id);
+            const on = relMemPick.has(id);
+            btn.classList.toggle('bg-crimson-900/70', on); btn.classList.toggle('ring-2', on); btn.classList.toggle('ring-gold-400', on);
+            const c = document.getElementById('relMemCount'); if (c) c.textContent = relMemPick.size;
+        }
+        function relMemberAddSel() {
+            if (PLAYER_BUILD || !relMemPick.size) return;
+            const t = parseInt(document.getElementById('relMemTier').value, 10); if (!Number.isInteger(t)) return;
+            const st = relStructById(relStruct); st.tiers = st.tiers || {};
+            relMemPick.forEach(id => { st.tiers[id] = t; }); relMemPick = new Set();
+            saveMasterData('Dodano do struktury'); renderRelations();
+        }
+        function relMemberShift(id, dir) {
+            const nodes = relNodes(), M = relTreeModel(nodes, relLinks(nodes)), st = M.st, cur = M.depth[id];
+            const t = (Number.isInteger(cur) ? cur : 0) + dir; if (t < 0) return;
+            st.tiers = st.tiers || {}; st.tiers[id] = t; saveMasterData(); renderRelations();
+        }
+        function relSetAllNodes(v) { masterData.relations.nodes.forEach(n => { n.visible = v; }); saveMasterData(v ? 'Pokazano wszystkich' : 'Ukryto wszystkich'); renderRelations(); }
+        function relSetGroupNodes(gid, v) { masterData.relations.nodes.forEach(n => { const g = n.group && relGroups().some(x => x.id === n.group) ? n.group : '__none'; if (g === gid) n.visible = v; }); saveMasterData(); renderRelations(); }
+        function relSetAllLinks(v) { masterData.relations.links.forEach(l => { l.visible = v; }); saveMasterData(v ? 'Pokazano relacje' : 'Ukryto relacje'); renderRelations(); }
+        function relMoveAllNone() {
+            const el = document.getElementById('relNoneTarget'), gid = el && el.value; if (!gid) { showToast('Najpierw utwórz grupę.', 'blood'); return; }
+            masterData.relations.nodes.forEach(n => { if (!(n.group && relGroups().some(x => x.id === n.group))) n.group = gid; });
+            relOpen.add(gid); saveMasterData('Przeniesiono do grupy'); renderRelations();
+        }
+        function relMapDrop(d) {
+            const tg = d.targetGroup, n = masterData.relations.nodes.find(x => x.id === d.id);
+            if (n && tg) { const cur = n.group && relGroups().some(g => g.id === n.group) ? n.group : '__none'; if (tg !== cur) { n.group = tg === '__none' ? '' : tg; relOpen.add(tg); saveMasterData('Przeniesiono do grupy'); } }
+            renderRelations();
+        }
+        function relTierRename(d) {
+            if (!relCanEdit()) return;
+            const st = relStructById(relStruct), cur = (st.tierNames && st.tierNames[d]) || '';
+            const v = prompt(`Nazwa szczebla ${d + 1} (np. Książę, Prymogenici, Starszyzna). Puste = domyślna:`, cur); if (v === null) return;
+            st.tierNames = st.tierNames || []; while (st.tierNames.length <= d) st.tierNames.push('');
+            st.tierNames[d] = v.trim(); saveMasterData(); renderRelations();
+        }
+        function relMemberAdd() {
+            if (PLAYER_BUILD) return;
+            const id = document.getElementById('relMemSel').value, t = parseInt(document.getElementById('relMemTier').value, 10);
+            if (!id || !Number.isInteger(t)) return;
+            const st = relStructById(relStruct); st.tiers = st.tiers || {}; st.tiers[id] = t;
+            saveMasterData('Dodano do struktury'); renderRelations();
+        }
+        function relMemberTier(id, v) {
+            const st = relStructById(relStruct); st.tiers = st.tiers || {}; st.tiers[id] = parseInt(v, 10);
+            saveMasterData(); renderRelations();
+        }
+        function relMemberRemove(id) {
+            if (PLAYER_BUILD) return;
+            const st = relStructById(relStruct);
+            if (!confirm(`Usunąć „${relName(id)}” ze struktury ${st.name} (razem z jej relacjami hierarchii w tej strukturze)?`)) return;
+            if (st.tiers) delete st.tiers[id]; if (st.xs) delete st.xs[id];
+            masterData.relations.links = masterData.relations.links.filter(l => !(l.type === 'rank' && relStructOf(l) === st.id && (l.a === id || l.b === id)));
+            if (relSel === id) relSel = null;
+            saveMasterData('Usunięto ze struktury'); renderRelations();
+        }
+        function relDrawEgo(nodes, links) {
+            const byId = Object.fromEntries(nodes.map(n => [n.id, n])), c = byId[relSel];
+            const mine = links.filter(l => l.a === relSel || l.b === relSel);
+            const otherId = l => l.a === relSel ? l.b : l.a;
+            const typeOf = id => { const l = mine.find(l => otherId(l) === id); return l ? l.type : ''; };
+            const others = [...new Set(mine.map(otherId))].map(id => byId[id]).filter(Boolean).sort((p, q) => typeOf(p.id).localeCompare(typeOf(q.id)) || relCollator.compare(p.name, q.name));
+            const n = others.length, cx = 500, cy = 310, pos = { [relSel]: { x: cx, y: cy } };
+            const innerN = n <= 9 ? n : Math.min(9, Math.ceil(n * 0.45)), rings = [{ list: others.slice(0, innerN), rx: n <= 9 ? 285 : 230, ry: n <= 9 ? 205 : 160, off: 0 }];
+            if (n > innerN) rings.push({ list: others.slice(innerN), rx: 420, ry: 255, off: .5 });
+            rings.forEach(r => r.list.forEach((o, i) => { const a = -Math.PI / 2 + (i + r.off) / r.list.length * Math.PI * 2; pos[o.id] = { x: cx + r.rx * Math.cos(a), y: cy + r.ry * Math.sin(a) }; }));
+            let g = relDefs();
+            g += `<text x="500" y="28" text-anchor="middle" font-size="15" fill="#e0b04c" letter-spacing="2" font-family="Cinzel,serif" font-weight="700">KRĄG RELACJI: ${esc(String(c.name).toUpperCase())}</text>`;
+            g += `<g style="cursor:pointer" onclick="relSel=null;relDrawGraph();renderRelPanel()"><rect x="12" y="10" width="150" height="28" rx="9" fill="#14080b" stroke="#e0b04c" stroke-opacity=".5"/><text x="87" y="29" text-anchor="middle" font-size="11" fill="#e0b04c" letter-spacing="1.5" font-family="Cinzel,serif">← WRÓĆ DO GRUP</text></g>`;
+            const ids = new Set(others.map(o => o.id));
+            links.filter(l => ids.has(l.a) && ids.has(l.b)).forEach(l => {
+                const t = REL_TYPES[l.type] || REL_TYPES.neutral, A = pos[l.a], B = pos[l.b];
+                g += `<path d="M${A.x} ${A.y} L${B.x} ${B.y}" stroke="${t.dir ? relStructColor(l) : t.c}" stroke-width="1.5" opacity=".16" fill="none"/>`;
+            });
+            const counts = {}, seen = {};
+            mine.forEach(l => { const k = [l.a, l.b].sort().join('|'); counts[k] = (counts[k] || 0) + 1; });
+            mine.forEach(l => {
+                const A = pos[l.a], B = pos[l.b]; if (!A || !B) return;
+                const k = [l.a, l.b].sort().join('|'), cnt = counts[k], idx = (seen[k] = (seen[k] || 0) + 1) - 1;
+                const off = (idx - (cnt - 1) / 2) * 46, dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy) || 1;
+                const qx = (A.x + B.x) / 2 + (-dy / len) * off, qy = (A.y + B.y) / 2 + (dx / len) * off;
+                const mx = .25 * A.x + .5 * qx + .25 * B.x, my = .25 * A.y + .5 * qy + .25 * B.y;
+                const t = REL_TYPES[l.type] || REL_TYPES.neutral;
+                let ex = B.x, ey = B.y;
+                if (t.dir) { const ux = B.x - qx, uy = B.y - qy, ul = Math.hypot(ux, uy) || 1, rr = l.b === relSel ? 52 : 41; ex = B.x - ux / ul * rr; ey = B.y - uy / ul * rr; }
+                g += `<g opacity="${l.visible ? 1 : .6}"><path d="M${A.x} ${A.y} Q${qx} ${qy} ${ex} ${ey}" fill="none" stroke="${t.dir ? relStructColor(l) : t.c}" stroke-width="2.5" ${t.dir ? `marker-end="url(#relArrow-${relStructOf(l)})"` : ''} ${l.visible ? '' : 'stroke-dasharray="7 6"'}/>
+                    ${l.label ? `<text x="${mx}" y="${my - 5}" text-anchor="middle" font-size="12" fill="#f5efe4" stroke="#0a0708" stroke-width="3.5" paint-order="stroke" font-family="Inter,sans-serif">${esc(l.label)}</text>` : ''}</g>`;
+            });
+            others.forEach(o => { g += relNodeG(o, pos[o.id].x, pos[o.id].y, false, false); });
+            g += `<g transform="translate(${cx} ${cy}) scale(1.35)">${relNodeG(c, 0, 0, false, false)}</g>`;
+            if (!n) g += `<text x="500" y="420" text-anchor="middle" font-size="14" fill="#9ca3af" font-family="Inter,sans-serif">Ta osoba nie ma jeszcze żadnych relacji.</text>`;
             return g;
         }
         function relDrawGraph() {
             const svg = document.getElementById('relSvg'); if (!svg) return;
             const nodes = relNodes(), links = relLinks(nodes), byId = Object.fromEntries(nodes.map(n => [n.id, n]));
-            const drag = relCanEdit() && relView === 'map';
-            svg.style.touchAction = drag ? 'none' : 'auto';
+            const drag = false;
+            svg.style.touchAction = relCanEdit() ? 'none' : 'auto';
             if (!nodes.length) {
+                svg.setAttribute('viewBox', '0 0 1000 620');
                 svg.innerHTML = `<text x="500" y="310" text-anchor="middle" fill="#9ca3af" font-size="17" font-family="Inter,sans-serif">${relGM() ? 'Mapa jest pusta – w trybie edycji dodaj pierwszą osobę.' : 'Narrator nie pokazał jeszcze żadnych powiązań.'}</text>`;
                 return;
             }
             if (relView === 'tree') {
+                svg.setAttribute('viewBox', '0 0 1000 620');
                 svg.innerHTML = relDrawTree(nodes, links);
                 return;
             }
-            const counts = {}, seen = {};
-            links.forEach(l => { const k = [l.a, l.b].sort().join('|'); counts[k] = (counts[k] || 0) + 1; });
+            if (relSel && byId[relSel]) { svg.setAttribute('viewBox', '0 0 1000 620'); svg.innerHTML = relDrawEgo(nodes, links); return; }
+            const gl = relGroups().map(g => ({ id: g.id, name: g.name, color: g.color, members: [] })), gById = Object.fromEntries(gl.map(g => [g.id, g]));
+            const none = { id: '__none', name: 'Bez grupy', color: '#9ca3af', members: [] };
+            relSort(nodes).forEach(n => (gById[relGroupOf(n)] || none).members.push(n));
+            const groups = [...gl, none].filter(g => g.members.length || (relGM() && g.id !== '__none') || (g.id === '__none' && relCanEdit() && relDrag && relDrag.pt && relView === 'map'));
+            const L = relMapLayout(groups), nodeGroup = {}; groups.forEach(g => g.members.forEach(m => { nodeGroup[m.id] = g.id; }));
+            svg.setAttribute('viewBox', `0 0 1000 ${L.H}`);
+            const dragM = relDrag && relDrag.pt && relView === 'map' && L.pos[relDrag.id] ? relDrag : null;
+            let tgt = null;
+            if (dragM) { const it = L.items.find(it => dragM.pt.x >= it.x && dragM.pt.x <= it.x + it.w && dragM.pt.y >= it.y && dragM.pt.y <= it.y + it.h); tgt = it ? it.gr.id : null; dragM.targetGroup = tgt; }
+            const ep = id => { if (L.pos[id]) return { ...L.pos[id], r: 41 }; const gp = L.gpos[nodeGroup[id]]; return gp ? { x: gp.x, y: gp.y, r: 68 } : null; };
+            const conn = new Set(), connG = new Set();
+            if (relSel) links.forEach(l => { const o = l.a === relSel ? l.b : (l.b === relSel ? l.a : null); if (o) { conn.add(o); connG.add(nodeGroup[o]); } });
             let g = relDefs();
-            links.forEach(l => {
-                const A = byId[l.a], B = byId[l.b], k = [l.a, l.b].sort().join('|'), n = counts[k], idx = (seen[k] = (seen[k] || 0) + 1) - 1;
+            g += `<text x="500" y="26" text-anchor="middle" font-size="12" fill="#9ca3af" font-family="Inter,sans-serif">${relCanEdit() ? 'Przeciągnij postać do innej grupy · kliknij grupę, aby ją rozwinąć' : 'Kliknij grupę, aby ją rozwinąć · kliknij postać, aby zobaczyć krąg jej relacji'}</text>`;
+            L.items.filter(it => it.open).forEach(it => {
+                const c = it.gr.color, dim = relSel && !connG.has(it.gr.id) && nodeGroup[relSel] !== it.gr.id;
+                g += `<g opacity="${dim ? .4 : 1}"><rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="18" fill="${c}" fill-opacity="${tgt === it.gr.id ? .24 : .07}" stroke="${c}" stroke-opacity=".55" stroke-width="${tgt === it.gr.id ? 4 : 2}"/>
+                    <g style="cursor:pointer" onclick="relToggleGroup('${esc(it.gr.id)}')"><rect x="${it.x}" y="${it.y}" width="${it.w}" height="44" rx="18" fill="transparent"/>
+                    <text x="${it.x + 18}" y="${it.y + 29}" font-size="15" font-weight="700" fill="${c}" letter-spacing="1.5" font-family="Cinzel,serif">▾ ${esc(it.gr.name.toUpperCase())} <tspan fill="#9ca3af" font-size="12" font-weight="400">(${it.gr.members.length})</tspan></text></g>
+                    ${it.gr.members.length ? '' : `<text x="${it.x + it.w / 2}" y="${it.y + 90}" text-anchor="middle" font-size="12" fill="#9ca3af" font-family="Inter,sans-serif">Pusta grupa</text>`}</g>`;
+            });
+            const counts = {}, seen = {}, mine = links.filter(l => relSel && (l.a === relSel || l.b === relSel) && ep(l.a) && ep(l.b));
+            mine.forEach(l => { const k = [l.a, l.b].sort().join('|'); counts[k] = (counts[k] || 0) + 1; });
+            mine.forEach(l => {
+                const A = ep(l.a), B = ep(l.b), k = [l.a, l.b].sort().join('|'), n = counts[k], idx = (seen[k] = (seen[k] || 0) + 1) - 1;
                 const off = (idx - (n - 1) / 2) * 60, dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy) || 1;
                 const cx = (A.x + B.x) / 2 + (-dy / len) * off, cy = (A.y + B.y) / 2 + (dx / len) * off;
                 const mx = .25 * A.x + .5 * cx + .25 * B.x, my = .25 * A.y + .5 * cy + .25 * B.y;
                 const t = REL_TYPES[l.type] || REL_TYPES.neutral;
                 let ex = B.x, ey = B.y;
-                if (t.dir) { const ux = B.x - cx, uy = B.y - cy, ul = Math.hypot(ux, uy) || 1; ex = B.x - ux / ul * 36; ey = B.y - uy / ul * 36; }
-                const dim = relSel && l.a !== relSel && l.b !== relSel;
-                g += `<g opacity="${dim ? .12 : (l.visible ? 1 : .6)}"><path d="M${A.x} ${A.y} Q${cx} ${cy} ${ex} ${ey}" fill="none" stroke="${t.dir ? relStructColor(l) : t.c}" stroke-width="2.5" ${t.dir ? `marker-end="url(#relArrow-${relStructOf(l)})"` : ''} ${l.visible ? '' : 'stroke-dasharray="7 6"'}/>
+                if (t.dir) { const ux = B.x - cx, uy = B.y - cy, ul = Math.hypot(ux, uy) || 1; ex = B.x - ux / ul * B.r; ey = B.y - uy / ul * B.r; }
+                g += `<g opacity="${l.visible ? 1 : .6}"><path d="M${A.x} ${A.y} Q${cx} ${cy} ${ex} ${ey}" fill="none" stroke="${t.dir ? relStructColor(l) : t.c}" stroke-width="2.5" ${t.dir ? `marker-end="url(#relArrow-${relStructOf(l)})"` : ''} ${l.visible ? '' : 'stroke-dasharray="7 6"'}/>
                     ${l.label ? `<text x="${mx}" y="${my - 5}" text-anchor="middle" font-size="12" fill="#f5efe4" stroke="#0a0708" stroke-width="3.5" paint-order="stroke" font-family="Inter,sans-serif">${esc(l.label)}</text>` : ''}</g>`;
             });
-            const conn = new Set(); if (relSel) links.forEach(l => { if (l.a === relSel) conn.add(l.b); if (l.b === relSel) conn.add(l.a); });
-            nodes.forEach(n => { g += relNodeG(n, n.x, n.y, relSel && n.id !== relSel && !conn.has(n.id), drag); });
+            L.items.filter(it => !it.open).forEach(it => {
+                const c = it.gr.color, cx = it.x + it.w / 2, cy = it.y + it.h / 2, m = it.gr.members, hot = connG.has(it.gr.id);
+                const dim = relSel && !hot;
+                const words = it.gr.name.split(/\s+/); let l1 = it.gr.name, l2 = '';
+                if (it.gr.name.length > 13 && words.length > 1) { let best = 1, bd = 1e9; for (let q = 1; q < words.length; q++) { const d = Math.abs(words.slice(0, q).join(' ').length - words.slice(q).join(' ').length); if (d < bd) { bd = d; best = q; } } l1 = words.slice(0, best).join(' '); l2 = words.slice(best).join(' '); }
+                const cut = t => t.length > 16 ? t.slice(0, 15) + '…' : t;
+                const mini = m.slice(0, 4).map((n, i, a) => { const mx = (i - (a.length - 1) / 2) * 23; return `<g transform="translate(${mx} 40)"><circle r="12" fill="#14080b" stroke="${n.ring}" stroke-width="1.5"/>${n.avatar ? `<image href="${esc(n.avatar)}" x="-12" y="-12" width="24" height="24" preserveAspectRatio="xMidYMin slice" clip-path="url(#relClipS)" onerror="this.style.display='none'"/>` : ''}<circle r="12" fill="none" stroke="${n.ring}" stroke-width="1.5"/></g>`; }).join('');
+                g += `<g transform="translate(${cx} ${cy})" opacity="${dim ? .35 : 1}" style="cursor:pointer" onclick="relToggleGroup('${esc(it.gr.id)}')">
+                    <circle r="68" fill="#14080b"/><circle r="68" fill="${c}" fill-opacity="${tgt === it.gr.id ? .38 : .14}" stroke="${c}" stroke-width="${hot || tgt === it.gr.id ? 5 : 3}"/>
+                    <text text-anchor="middle" y="${l2 ? -24 : -16}" font-size="13" font-weight="700" fill="#f5efe4" letter-spacing=".5" font-family="Cinzel,serif" pointer-events="none">${esc(cut(l1))}</text>
+                    ${l2 ? `<text text-anchor="middle" y="-8" font-size="13" font-weight="700" fill="#f5efe4" letter-spacing=".5" font-family="Cinzel,serif" pointer-events="none">${esc(cut(l2))}</text>` : ''}
+                    <text text-anchor="middle" y="${l2 ? 10 : 6}" font-size="11" fill="#c9c3b6" font-family="Inter,sans-serif" pointer-events="none">${m.length} ${m.length === 1 ? 'osoba' : (m.length >= 2 && m.length <= 4 ? 'osoby' : 'osób')}</text>
+                    <g pointer-events="none">${mini}</g></g>`;
+            });
+            let ghost = null;
+            groups.forEach(gr => gr.members.forEach(n => { const q = L.pos[n.id]; if (!q) return; if (dragM && n.id === dragM.id) { ghost = n; return; } g += relNodeG(n, q.x, q.y, relSel && n.id !== relSel && !conn.has(n.id), relCanEdit()); }));
+            if (ghost) g += relNodeG(ghost, dragM.pt.x, dragM.pt.y, false, true);
             svg.innerHTML = g;
         }
-        function relDown(e, id) { relMoved = false; relDrag = { id, canDrag: relCanEdit() && relView === 'map' }; e.preventDefault(); }
+        function relSvgPt(e) {
+            const svg = document.getElementById('relSvg'); if (!svg) return null;
+            const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+            return pt.matrixTransform(svg.getScreenCTM().inverse());
+        }
+        function relDown(e, id) { relMoved = false; const p = relSvgPt(e) || { x: 0, y: 0 }; relDrag = { id, canDrag: relCanEdit() && !(relView === 'map' && relSel), sx: p.x, sy: p.y }; e.preventDefault(); }
         window.addEventListener('pointermove', e => {
             if (!relDrag || !relDrag.canDrag) return;
-            const svg = document.getElementById('relSvg'); if (!svg) return;
-            const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-            const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-            const n = masterData.relations.nodes.find(x => x.id === relDrag.id); if (!n) return;
-            relMoved = true; n.x = Math.round(Math.max(35, Math.min(965, p.x))); n.y = Math.round(Math.max(35, Math.min(580, p.y)));
-            relDrawGraph();
+            const p = relSvgPt(e); if (!p) return;
+            if (!relMoved && Math.hypot(p.x - relDrag.sx, p.y - relDrag.sy) < 8) return;
+            relMoved = true; relDrag.pt = { x: p.x, y: p.y }; relDrawGraph();
         });
         window.addEventListener('pointerup', () => {
             if (!relDrag) return;
-            const id = relDrag.id; relDrag = null;
-            if (relMoved) saveMasterData(); else { relSel = relSel === id ? null : id; relDrawGraph(); renderRelPanel(); }
+            const d = relDrag; relDrag = null;
+            if (relMoved && relView === 'tree') { if (d.pt) relTreeDrop(d); saveMasterData(); renderRelations(); }
+            else if (relMoved && relView === 'map') relMapDrop(d);
+            else if (relMoved) saveMasterData();
+            else { relSel = relSel === d.id ? null : d.id; relDrawGraph(); renderRelPanel(); }
         });
         function relName(id) { const n = relNodes().find(x => x.id === id); return n ? n.name : '?'; }
         function relPushNode(node) {
@@ -2462,7 +2720,8 @@
         function relAddNode() {
             if (PLAYER_BUILD) return;
             const id = document.getElementById('relCharSel').value; if (!id) return;
-            relPushNode({ id, charId: id, visible: document.getElementById('relNodeVis').checked });
+            const ch = masterData.characters.list.find(c => (c.id || c.name) === id), gg = relGroups().find(x => ch && x.faction && x.faction === (ch.faction || 'Koteria Graczy'));
+            relPushNode({ id, charId: id, group: gg ? gg.id : '', visible: document.getElementById('relNodeVis').checked });
         }
         function relAddCustom() {
             if (PLAYER_BUILD) return;
@@ -2474,6 +2733,7 @@
         function relNodeRemove(id) {
             if (PLAYER_BUILD || !confirm('Zdjąć tę osobę z mapy (razem z jej relacjami)?')) return;
             masterData.relations.nodes = masterData.relations.nodes.filter(x => x.id !== id);
+            relStructs().forEach(s => { if (s.tiers) delete s.tiers[id]; if (s.xs) delete s.xs[id]; });
             masterData.relations.links = masterData.relations.links.filter(l => l.a !== id && l.b !== id);
             if (relSel === id) relSel = null;
             saveMasterData('Zdjęto z mapy'); renderRelations();
@@ -2498,29 +2758,112 @@
             const opts = relSort(nodes).map(n => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');
             const onMap = new Set(masterData.relations.nodes.map(n => n.id));
             const free = relSort(masterData.characters.list.filter(c => !onMap.has(c.id || c.name))).map(c => `<option value="${esc(c.id || c.name)}">${esc(c.name)}</option>`).join('');
-            const rows = links.map(l => {
-                const t = REL_TYPES[l.type] || REL_TYPES.neutral;
-                return `<div class="flex items-center gap-2 py-2 border-b border-white/5 text-sm">
-                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${t.c}"></span>
-                    <div class="min-w-0 flex-1"><span class="text-white">${esc(relName(l.a))}</span> <span class="text-parchment/50">${t.dir ? '→' : '↔'}</span> <span class="text-white">${esc(relName(l.b))}</span>
-                        <div class="text-xs text-parchment/70"><span style="color:${t.dir ? relStructColor(l) : t.c}">${t.dir ? 'Hierarchia · ' + esc(relStructById(relStructOf(l)).name) : t.l}</span>${l.label ? ' · ' : ''}<span onblur="relLabelEdit('${l.id}', this.innerText)" class="dyn-editable">${esc(l.label || '')}</span></div></div>
+            const groups = {};
+            links.forEach(l => { const k = l.type === 'rank' ? 'rank:' + relStructOf(l) : l.type; (groups[k] = groups[k] || []).push(l); });
+            const gKeys = Object.keys(groups).sort((x, y) => (x.startsWith('rank') ? 1 : 0) - (y.startsWith('rank') ? 1 : 0) || x.localeCompare(y));
+            const rowHtml = l => {
+                const t = REL_TYPES[l.type] || REL_TYPES.neutral, other = relSel && l.b === relSel ? 'a' : 'b';
+                const nm = id => `<span class="text-white ${id === relSel ? 'font-semibold' : ''}">${esc(relName(id))}</span>`;
+                const lab = l.label ? `<span class="text-parchment/70 text-xs ml-2 italic">${esc(l.label)}</span>` : '';
+                const edLab = `<span class="edit-only-btn hidden text-xs text-parchment/50 ml-2">· opis: <span onblur="relLabelEdit('${l.id}', this.innerText)" class="dyn-editable">${esc(l.label || '')}</span></span>`;
+                return `<div class="flex items-center gap-2 py-1.5 pl-3 text-sm">
+                    <div class="min-w-0 flex-1 leading-snug">${nm(l.a)} <span class="text-parchment/40 mx-1">${t.dir ? '→' : '↔'}</span> ${nm(l.b)}${l.label && !relCanEdit() ? lab : ''}${edLab}</div>
                     <button onclick="relToggle('${l.id}')" title="Widoczność dla graczy" class="edit-only-btn hidden text-xs ${l.visible ? 'text-gold-300' : 'text-parchment/40'}"><i class="fa-solid ${l.visible ? 'fa-eye' : 'fa-eye-slash'}"></i></button>
                     <button onclick="relRemove('${l.id}')" class="edit-only-btn hidden text-parchment/40 hover:text-red-400 text-xs"><i class="fa-solid fa-trash-can"></i></button></div>`;
+            };
+            const rows = gKeys.map(k => {
+                const isRank = k.startsWith('rank:'), t = REL_TYPES[isRank ? 'rank' : k] || REL_TYPES.neutral;
+                const color = isRank ? relStructById(k.slice(5)).color : t.c, title = isRank ? 'Hierarchia · ' + relStructById(k.slice(5)).name : t.l;
+                return `<details ${relSel ? 'open' : ''} class="group border-b border-white/5 py-1"><summary class="flex items-center gap-2 cursor-pointer select-none py-1.5 list-none">
+                    <i class="fa-solid fa-chevron-right text-[10px] text-parchment/50 transition group-open:rotate-90"></i>
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+                    <span class="font-header text-xs uppercase tracking-wider" style="color:${color}">${esc(title)}</span>
+                    <span class="text-xs text-parchment/50">(${groups[k].length})</span></summary>${groups[k].map(rowHtml).join('')}</details>`;
             }).join('') || '<p class="text-sm text-parchment/50 italic py-2">Brak relacji do pokazania.</p>';
             const people = relSort(nodes).map(n => `<span class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-obsidian border text-xs text-parchment" style="border-color:${n.ring}88">${esc(n.name)}
                 <button onclick="relNodeToggle('${esc(n.id).replace(/'/g, '&#39;')}')" title="Widoczność dla graczy" class="${n.visible ? 'text-gold-300' : 'text-parchment/40'}"><i class="fa-solid ${n.visible ? 'fa-eye' : 'fa-eye-slash'}"></i></button>
                 <button onclick="relNodeRemove('${esc(n.id).replace(/'/g, '&#39;')}')" class="text-parchment/40 hover:text-red-400"><i class="fa-solid fa-xmark"></i></button></span>`).join('');
             const inp = 'bg-crypt border border-gold-500/30 rounded-md px-2 py-1.5 text-sm text-parchment focus:outline-none focus:border-crimson-500';
             const btn = 'px-4 py-2 rounded-xl bg-crimson-800 hover:bg-crimson-600 text-white font-header text-xs uppercase tracking-wider border border-crimson-500/50';
+            let membersCard = '';
+            if (relView === 'tree' && relGM()) {
+                const M = relTreeModel(nodes, relLinks(nodes)), st = M.st;
+                const tOpts = sel => { let o = ''; for (let d = 0; d <= Math.max(M.maxD + 1, 0); d++) o += `<option value="${d}" ${d === sel ? 'selected' : ''}>${esc(relTierLabel(st, d))}${d > M.maxD ? ' (nowy)' : ''}</option>`; return o; };
+                const mem = nodes.filter(n => M.inTree.has(n.id)), outside = relSort(nodes.filter(n => !M.inTree.has(n.id)));
+                const q = id => esc(id).replace(/'/g, '&#39;');
+                const sections = [];
+                for (let d = 0; d <= M.maxD; d++) {
+                    const inT = relSort(mem.filter(n => M.depth[n.id] === d));
+                    sections.push(`<div class="rounded-xl border border-white/10 bg-black/20 p-2.5">
+                        <div class="flex items-center justify-between mb-1.5"><button onclick="relTierRename(${d})" title="Zmień nazwę szczebla" class="font-header text-[11px] uppercase tracking-wider text-gold-400 hover:text-gold-300">${esc(relTierLabel(st, d))} <i class="fa-solid fa-pen text-[9px] opacity-50 ml-1"></i></button><span class="text-xs text-parchment/50">${inT.length}</span></div>
+                        <div class="flex flex-wrap gap-1.5">${inT.map(n => `<span class="inline-flex items-center gap-1.5 pl-1 pr-1.5 py-1 rounded-lg bg-obsidian border text-xs text-parchment" style="border-color:${n.ring}88">${relChipAv(n)}<span class="max-w-[9rem] truncate">${esc(n.name)}</span>
+                            <button onclick="relMemberShift('${q(n.id)}', -1)" title="Szczebel wyżej" class="text-parchment/40 hover:text-gold-300 ${d === 0 ? 'invisible' : ''}"><i class="fa-solid fa-arrow-up"></i></button>
+                            <button onclick="relMemberShift('${q(n.id)}', 1)" title="Szczebel niżej" class="text-parchment/40 hover:text-gold-300"><i class="fa-solid fa-arrow-down"></i></button>
+                            <button onclick="relMemberRemove('${q(n.id)}')" title="Usuń ze struktury" class="text-parchment/40 hover:text-red-400"><i class="fa-solid fa-xmark"></i></button></span>`).join('') || '<span class="text-xs text-parchment/40 italic">pusty szczebel</span>'}</div></div>`);
+                }
+                const pickChips = outside.map(n => `<button type="button" data-id="${esc(n.id)}" data-name="${esc(n.name.toLowerCase())}" onclick="relMemPickToggle(this)" class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-lg bg-obsidian border text-xs text-parchment hover:bg-white/5 ${relMemPick.has(n.id) ? 'bg-crimson-900/70 ring-2 ring-gold-400' : ''}" style="border-color:${n.ring}88">${relChipAv(n)}${esc(n.name)}</button>`).join('') || '<span class="text-xs text-parchment/50 italic">Wszyscy z mapy są już w tej strukturze.</span>';
+                membersCard = `<div class="edit-only-btn hidden gothic-card rounded-2xl p-5 space-y-4">
+                    <h3 class="font-header text-sm uppercase tracking-wider text-gold-400">Skład struktury: ${esc(st.name)}</h3>
+                    <div class="space-y-2">${sections.join('') || '<p class="text-sm text-parchment/50 italic">Nikogo jeszcze nie ma w tej strukturze.</p>'}</div>
+                    <div class="pt-3 border-t border-white/10 space-y-2">
+                        <h4 class="font-header text-xs uppercase tracking-wider text-parchment/70">Dodaj do struktury</h4>
+                        <input type="text" value="${esc(relMemQ)}" oninput="relFilterChips('relMemChips', this.value, 'mem')" placeholder="Szukaj osoby…" class="w-full ${inp}">
+                        <div id="relMemChips" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-1">${pickChips}</div>
+                        <div class="flex gap-2 items-center"><span class="text-xs text-parchment/60 shrink-0">na szczebel:</span><select id="relMemTier" class="${inp} flex-1 min-w-0">${tOpts(Math.max(M.maxD, 0))}</select>
+                        <button onclick="relMemberAddSel()" class="${btn}">Dodaj (<span id="relMemCount">${relMemPick.size}</span>)</button></div>
+                        <p class="text-[11px] text-parchment/50">Zaznacz jedną lub kilka osób. W piramidzie możesz też przeciągać portrety między szczeblami.</p>
+                    </div></div>`;
+            }
+            const freeChips = relSort(masterData.characters.list.filter(c => !onMap.has(c.id || c.name))).map(c => `<button type="button" data-name="${esc(String(c.name).toLowerCase())}" onclick="relAddChar('${esc(c.id || c.name).replace(/'/g, '&#39;')}')" class="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-lg bg-obsidian border text-xs text-parchment hover:bg-white/5" style="border-color:${getFactionMeta(c.faction || 'Koteria Graczy').hex}88">${relChipAv({ avatar: c.avatar, name: c.name, ring: getFactionMeta(c.faction || 'Koteria Graczy').hex })}${esc(c.name)}<i class="fa-solid fa-plus text-[9px] text-parchment/40"></i></button>`).join('') || '<span class="text-xs text-parchment/50 italic">Wszystkie postacie z kart są już na mapie.</span>';
+            let visCard = '';
+            if (relGM()) {
+                const vg = [...relGroups().map(g => ({ id: g.id, name: g.name, color: g.color, m: [] })), { id: '__none', name: 'Bez grupy', color: '#9ca3af', m: [] }], vb = Object.fromEntries(vg.map(g => [g.id, g]));
+                relSort(nodes).forEach(n => vb[relGroupOf(n)].m.push(n));
+                const vq = id => esc(id).replace(/'/g, '&#39;'), nVis = nodes.filter(n => n.visible).length;
+                const allL = masterData.relations.links, lVis = allL.filter(l => l.visible).length;
+                const sm = 'px-2.5 py-1 rounded-lg border border-white/10 text-parchment/80 hover:text-gold-300 hover:border-gold-500/40 text-[11px] font-header uppercase tracking-wider';
+                visCard = `<div class="edit-only-btn hidden gothic-card rounded-2xl p-5 space-y-4">
+                    <div class="flex items-baseline justify-between gap-2"><h3 class="font-header text-sm uppercase tracking-wider text-gold-400">Widoczność dla graczy</h3><span class="text-xs text-parchment/60">osoby ${nVis}/${nodes.length} · relacje ${lVis}/${allL.length}</span></div>
+                    <p class="text-xs text-parchment/70">Kliknij osobę, aby ją pokazać lub ukryć. To samo robi oko w rogu portretu na mapie.</p>
+                    <div class="flex flex-wrap gap-2"><button onclick="relSetAllNodes(true)" class="${sm}"><i class="fa-solid fa-eye mr-1"></i>Wszyscy</button><button onclick="relSetAllNodes(false)" class="${sm}"><i class="fa-solid fa-eye-slash mr-1"></i>Nikt</button>
+                        <button onclick="relSetAllLinks(true)" class="${sm}"><i class="fa-solid fa-eye mr-1"></i>Wszystkie relacje</button><button onclick="relSetAllLinks(false)" class="${sm}"><i class="fa-solid fa-eye-slash mr-1"></i>Żadna relacja</button></div>
+                    ${vg.filter(g => g.m.length).map(g => `<div class="space-y-1.5"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${esc(g.color)}"></span><span class="font-header text-[11px] uppercase tracking-wider flex-1 truncate" style="color:${esc(g.color)}">${esc(g.name)} <span class="text-parchment/50">${g.m.filter(n => n.visible).length}/${g.m.length}</span></span>
+                        <button onclick="relSetGroupNodes('${vq(g.id)}', true)" title="Pokaż całą grupę" class="text-parchment/50 hover:text-gold-300 text-xs"><i class="fa-solid fa-eye"></i></button><button onclick="relSetGroupNodes('${vq(g.id)}', false)" title="Ukryj całą grupę" class="text-parchment/50 hover:text-gold-300 text-xs"><i class="fa-solid fa-eye-slash"></i></button></div>
+                        <div class="flex flex-wrap gap-1.5">${g.m.map(n => `<button onclick="relNodeToggle('${vq(n.id)}')" title="${n.visible ? 'Widoczna – kliknij, by ukryć' : 'Ukryta – kliknij, by pokazać'}" class="inline-flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-lg border text-xs transition ${n.visible ? 'bg-obsidian text-parchment' : 'bg-black/30 text-parchment/40 opacity-60'}" style="border-color:${n.ring}${n.visible ? '88' : '33'}">${relChipAv(n)}<span class="max-w-[9rem] truncate">${esc(n.name)}</span><i class="fa-solid ${n.visible ? 'fa-eye text-gold-300' : 'fa-eye-slash'} text-[10px]"></i></button>`).join('')}</div></div>`).join('')}
+                </div>`;
+            }
+            let groupsCard = '';
+            if (relView === 'map' && relGM()) {
+                const gs = relGroups(), cnt = {}; nodes.forEach(n => { const k = relGroupOf(n); cnt[k] = (cnt[k] || 0) + 1; });
+                const gOpts = gs.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('') + '<option value="">Bez grupy</option>';
+                const gRows = gs.map(g => `<div class="flex items-center gap-2 py-1.5 border-b border-white/5 text-sm">
+                    <input type="color" value="${esc(g.color)}" onchange="relGroupColor('${esc(g.id)}', this.value)" class="w-7 h-7 rounded bg-transparent cursor-pointer shrink-0" title="Kolor grupy">
+                    <span class="min-w-0 flex-1 truncate text-white">${esc(g.name)} <span class="text-xs text-parchment/50">(${cnt[g.id] || 0})</span></span>
+                    <button onclick="relGroupMove('${esc(g.id)}', -1)" title="W górę" class="text-parchment/50 hover:text-gold-300 text-xs"><i class="fa-solid fa-arrow-up"></i></button>
+                    <button onclick="relGroupMove('${esc(g.id)}', 1)" title="W dół" class="text-parchment/50 hover:text-gold-300 text-xs"><i class="fa-solid fa-arrow-down"></i></button>
+                    <button onclick="relGroupRename('${esc(g.id)}')" title="Zmień nazwę" class="text-parchment/50 hover:text-gold-300 text-xs"><i class="fa-solid fa-pen"></i></button>
+                    <button onclick="relGroupDelete('${esc(g.id)}')" title="Usuń grupę" class="text-parchment/40 hover:text-red-400 text-xs"><i class="fa-solid fa-trash-can"></i></button></div>`).join('') || '<p class="text-sm text-parchment/50 italic">Nie ma jeszcze żadnych grup.</p>';
+                groupsCard = `<div class="edit-only-btn hidden gothic-card rounded-2xl p-5 space-y-4">
+                    <h3 class="font-header text-sm uppercase tracking-wider text-gold-400">Grupy na mapie</h3>
+                    <div>${gRows}</div>
+                    <div class="flex gap-2"><input id="relGrpColor" type="color" value="#a78bfa" class="w-10 h-10 rounded bg-transparent cursor-pointer shrink-0" title="Kolor nowej grupy"><input id="relGrpName" type="text" placeholder="Nowa grupa, np. Koteria Edynburga" class="${inp} flex-1 min-w-0"><button onclick="relGroupAdd()" class="${btn}"><i class="fa-solid fa-plus"></i></button></div>
+                    ${cnt.__none ? `<div class="pt-3 border-t border-white/10 space-y-2"><h4 class="font-header text-xs uppercase tracking-wider text-parchment/70">„Bez grupy” (${cnt.__none}) – rozwiąż to kółko</h4>
+                    <div class="flex gap-2 flex-wrap"><select id="relNoneTarget" class="${inp} flex-1 min-w-0">${gs.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select><button onclick="relMoveAllNone()" class="${btn}">Przenieś wszystkich</button></div></div>` : ''}
+                    <div class="pt-3 border-t border-white/10 space-y-2"><h4 class="font-header text-xs uppercase tracking-wider text-parchment/70">Przenieś osobę do grupy</h4>
+                    <div class="flex gap-2 flex-wrap"><select id="relAsgPerson" class="${inp} flex-1 min-w-0">${relSort(nodes).map(n => `<option value="${esc(n.id)}">${esc(n.name)} — ${esc(relGroupName(relGroupOf(n)))}</option>`).join('')}</select>
+                    <select id="relAsgGroup" class="${inp}">${gOpts}</select><button onclick="relAssign()" class="${btn}"><i class="fa-solid fa-arrow-right"></i></button></div></div></div>`;
+            }
             panel.innerHTML = `
-                <div class="gothic-card rounded-2xl p-5"><h3 class="font-header text-sm uppercase tracking-wider text-gold-400 mb-2">${relSel ? 'Relacje: ' + esc(relName(relSel)) : 'Wszystkie relacje'}</h3>${rows}</div>
+                <div class="gothic-card rounded-2xl p-5"><div class="flex items-center justify-between mb-1"><h3 class="font-header text-sm uppercase tracking-wider text-gold-400">${relSel ? 'Relacje: ' + esc(relName(relSel)) : 'Relacje według rodzaju'}</h3>${relSel ? '<button onclick="relSel=null;relDrawGraph();renderRelPanel()" class="text-xs text-parchment/60 hover:text-gold-300"><i class="fa-solid fa-xmark mr-1"></i>Odznacz</button>' : ''}</div>${relSel ? '' : '<p class="text-xs text-parchment/60 mb-2">Kliknij postać na grafie, aby zobaczyć tylko jej relacje. Poniżej wszystko pogrupowane według rodzaju.</p>'}${rows}</div>
                 <div class="edit-only-btn hidden gothic-card rounded-2xl p-5 space-y-5">
                     <div class="space-y-2.5">
                         <h3 class="font-header text-sm uppercase tracking-wider text-gold-400">Dodaj osobę na mapę</h3>
-                        <div class="flex gap-2"><select id="relCharSel" class="${inp} flex-1 min-w-0">${free || '<option value="">(wszystkie postacie są już na mapie)</option>'}</select><button onclick="relAddNode()" class="${btn}"><i class="fa-solid fa-plus"></i></button></div>
+                        <label class="flex items-center gap-2 text-xs text-parchment/80"><input id="relNodeVis" type="checkbox"> Nowe osoby widoczne dla graczy</label>
+                        <input type="text" value="${esc(relFreeQ)}" oninput="relFilterChips('relFreeChips', this.value, 'free')" placeholder="Szukaj postaci z kart… (kliknij, by dodać na mapę)" class="w-full ${inp}">
+                        <div id="relFreeChips" class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto pr-1">${freeChips}</div>
                         <div class="flex gap-2"><input id="relCustomName" type="text" placeholder="…albo wpisz kogoś spoza kart postaci" class="${inp} flex-1 min-w-0"><select id="relCustomColor" class="${inp}">${Object.keys(REL_COLORS).map(k => `<option>${k}</option>`).join('')}</select><button onclick="relAddCustom()" class="${btn}"><i class="fa-solid fa-plus"></i></button></div>
-                        <label class="flex items-center gap-2 text-xs text-parchment/80"><input id="relNodeVis" type="checkbox"> Nowa osoba widoczna dla graczy</label>
-                        <div class="flex flex-wrap gap-1.5 pt-1">${people || '<span class="text-xs text-parchment/50 italic">Nikogo jeszcze nie ma na mapie.</span>'}</div>
+                        
+                        <details class="pt-1"><summary class="cursor-pointer select-none text-xs font-header uppercase tracking-wider text-parchment/70 hover:text-gold-300">Osoby na mapie (${nodes.length})</summary><div class="flex flex-wrap gap-1.5 pt-2">${people || '<span class="text-xs text-parchment/50 italic">Nikogo jeszcze nie ma na mapie.</span>'}</div></details>
                     </div>
                     <div class="space-y-2.5 pt-4 border-t border-white/10">
                         <h3 class="font-header text-sm uppercase tracking-wider text-gold-400">Nowa relacja</h3>
@@ -2531,9 +2874,10 @@
                         <input id="relLabel" type="text" placeholder="Opis relacji, np. „dłużnik”, „mentor”…" class="w-full ${inp}">
                         <label class="flex items-center gap-2 text-xs text-parchment/80"><input id="relVis" type="checkbox"> Widoczna dla graczy</label>
                         <div class="flex gap-2"><button onclick="relAdd()" class="${btn}"><i class="fa-solid fa-plus"></i> Dodaj relację</button>
-                        <button onclick="relResetPos()" class="px-3 py-2 rounded-xl text-parchment/70 hover:text-gold-300 font-header text-xs uppercase tracking-wider border border-white/10">Rozłóż na nowo</button></div>
+                        </div>
                     </div>
-                </div>`;
+                </div>${membersCard}${groupsCard}${visCard}`;
+            if (relFreeQ) relFilterChips('relFreeChips', relFreeQ, 'free'); if (relMemQ) relFilterChips('relMemChips', relMemQ, 'mem');
             const rb = document.getElementById('relB'); if (rb && rb.options.length > 1) rb.selectedIndex = 1;
             relHint();
             applyEditModeAttributes();
@@ -2553,10 +2897,11 @@
             const vis = new Set(relLinks(relNodes()).filter(l => l.type === 'rank').map(relStructOf));
             const tabs = relStructs().filter(x => relGM() || vis.has(x.id));
             if (!tabs.some(x => x.id === relStruct)) relStruct = tabs.length ? tabs[0].id : relStructs()[0].id;
+            const st2 = relStructById(relStruct);
             document.getElementById('relViewBar').innerHTML = [['map', 'fa-diagram-project', 'Mapa powiązań'], ['tree', 'fa-sitemap', 'Struktura (piramida)']].map(([k, ic, t]) =>
                 `<button onclick="relSetView('${k}')" class="px-3.5 py-1.5 rounded-xl font-header text-xs uppercase tracking-wider border transition ${relView === k ? 'bg-crimson-800/70 border-crimson-500/60 text-white' : 'border-white/10 text-parchment/70 hover:text-gold-300'}"><i class="fa-solid ${ic} mr-1.5"></i>${t}</button>`).join('') + (relView === 'tree' ? `<div class="basis-full h-0"></div>` + tabs.map(x =>
                 `<button onclick="relSetStruct('${x.id}')" class="px-3 py-1 rounded-lg font-header text-[11px] uppercase tracking-wider border transition ${relStruct === x.id ? 'text-white' : 'text-parchment/70 hover:text-white border-white/10'}" style="${relStruct === x.id ? `background:${x.color}33;border-color:${x.color}` : ''}"><span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${x.color}"></span>${esc(x.name)}</button>`).join('')
-                + `<button onclick="relStructAdd()" title="Nowa struktura" class="edit-only-btn hidden px-2.5 py-1 rounded-lg text-parchment/70 hover:text-gold-300 border border-white/10 text-xs"><i class="fa-solid fa-plus"></i></button><button onclick="relStructRename()" title="Zmień nazwę" class="edit-only-btn hidden px-2.5 py-1 rounded-lg text-parchment/70 hover:text-gold-300 border border-white/10 text-xs"><i class="fa-solid fa-pen"></i></button><button onclick="relStructDelete()" title="Usuń strukturę" class="edit-only-btn hidden px-2.5 py-1 rounded-lg text-parchment/70 hover:text-red-400 border border-white/10 text-xs"><i class="fa-solid fa-trash-can"></i></button>` : '');
+                + `<button onclick="relStructAdd()" title="Nowa struktura" class="edit-only-btn hidden px-2.5 py-1 rounded-lg text-parchment/70 hover:text-gold-300 border border-white/10 text-xs"><i class="fa-solid fa-plus"></i></button><input type="color" value="${st2.color}" oninput="relStructColorLive(this.value)" onchange="relStructColorSet(this.value)" title="Kolor piramidy" class="edit-only-btn hidden w-8 h-7 rounded bg-transparent cursor-pointer border border-white/10 p-0"><button onclick="relStructRename()" title="Zmień nazwę" class="edit-only-btn hidden px-2.5 py-1 rounded-lg text-parchment/70 hover:text-gold-300 border border-white/10 text-xs"><i class="fa-solid fa-pen"></i></button><button onclick="relStructDelete()" title="Usuń strukturę" class="edit-only-btn hidden px-2.5 py-1 rounded-lg text-parchment/70 hover:text-red-400 border border-white/10 text-xs"><i class="fa-solid fa-trash-can"></i></button>` : '');
             relDrawGraph(); renderRelPanel();
         }
         // =================================================================
@@ -3385,7 +3730,8 @@
                 r.links = (r.links || []).filter(l => l.visible && ids.has(l.a) && ids.has(l.b));
                 const first = (r.structures && r.structures[0]) ? r.structures[0].id : null;
                 r.links.forEach(l => { if (l.type === 'rank' && !(r.structures || []).some(x => x.id === l.struct)) l.struct = first; });
-                r.structures = (r.structures || []).filter(x => r.links.some(l => l.type === 'rank' && l.struct === x.id));
+                (r.structures || []).forEach(x => { ['tiers', 'xs'].forEach(k => { if (x[k]) Object.keys(x[k]).forEach(id => { if (!ids.has(id)) delete x[k][id]; }); }); });
+                r.structures = (r.structures || []).filter(x => r.links.some(l => l.type === 'rank' && l.struct === x.id) || (x.tiers && Object.keys(x.tiers).length));
             }
             strip(data);
             data._publishedAt = new Date().toISOString();
